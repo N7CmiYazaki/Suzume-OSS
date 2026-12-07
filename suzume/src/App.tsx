@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ComponentType, type ReactNode } from "react";
 import { LogOut, Menu, Moon, ShieldCheck, Sun, Users, LayoutDashboard, LogIn } from "lucide-react";
 import { api } from "./api/client";
 import { Avatar, Flashbar } from "./components/ui";
@@ -7,18 +7,37 @@ import { Overview } from "./screens/Overview";
 import { RolesScreen } from "./screens/Roles";
 import { UsersScreen } from "./screens/Users";
 import { StoreProvider, useStore } from "./store";
-import { ROLE_LABEL, type ScreenId } from "./types";
+import { ROLE_LABEL, type AuthState } from "./types";
 
-const screens: { id: ScreenId; label: string; icon: React.ReactNode }[] = [
-  { id: "overview", label: "概要", icon: <LayoutDashboard size={16} /> },
-  { id: "users", label: "ユーザー", icon: <Users size={16} /> },
-  { id: "roles", label: "ロールと権限", icon: <ShieldCheck size={16} /> },
+export interface ConsoleScreen {
+  id: string;
+  label: string;
+  icon: ReactNode;
+  Component: ComponentType;
+  isVisible?: (auth: AuthState) => boolean;
+}
+
+const coreScreens: readonly ConsoleScreen[] = [
+  { id: "overview", label: "概要", icon: <LayoutDashboard size={16} />, Component: Overview },
+  {
+    id: "users",
+    label: "ユーザー",
+    icon: <Users size={16} />,
+    Component: UsersScreen,
+    isVisible: (auth) => auth.role === "administrator",
+  },
+  { id: "roles", label: "ロールと権限", icon: <ShieldCheck size={16} />, Component: RolesScreen },
 ];
 
-function Shell() {
+function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
   const store = useStore();
   const [mobileNav, setMobileNav] = useState(false);
-  if (!store.auth) return <LoginScreen />;
+  const auth = store.auth;
+  if (!auth) return <LoginScreen />;
+
+  const visibleScreens = screens.filter((screen) => screen.isVisible?.(auth) ?? true);
+  const activeScreen = visibleScreens.find((screen) => screen.id === store.route) ?? coreScreens[0];
+  const ActiveScreen = activeScreen.Component;
 
   const logout = () => {
     if (store.auth?.mode === "api" && store.auth.refreshToken) {
@@ -49,7 +68,7 @@ function Shell() {
           onClick={() => store.setTheme(store.theme === "light" ? "dark" : "light")}>
           {store.theme === "light" ? <Moon size={17} /> : <Sun size={17} />}
         </button>
-        <div className="account-summary"><Avatar email={store.auth.email} /><span><strong>{store.auth.email}</strong><em>{ROLE_LABEL[store.auth.role]}</em></span></div>
+        <div className="account-summary"><Avatar email={auth.email} /><span><strong>{auth.email}</strong><em>{ROLE_LABEL[auth.role]}</em></span></div>
         <button className="icon-btn" aria-label="ログアウト" onClick={logout}><LogOut size={17} /></button>
       </header>
 
@@ -58,8 +77,9 @@ function Shell() {
         <aside className={`sidenav ${store.navDocked ? "docked" : "flyout"} ${!store.navDocked && mobileNav ? "open" : ""}`}>
           <nav aria-label="管理ナビゲーション">
             <p className="nav-caption">Access foundation</p>
-            {screens.filter((screen) => screen.id !== "users" || store.canAdmin).map((screen) => (
-              <button key={screen.id} className={`nav-link ${store.route === screen.id ? "active" : ""}`}
+            {visibleScreens.map((screen) => (
+              <button key={screen.id} className={`nav-link ${activeScreen.id === screen.id ? "active" : ""}`}
+                aria-current={activeScreen.id === screen.id ? "page" : undefined}
                 onClick={() => { store.navigate(screen.id); setMobileNav(false); }}>
                 {screen.icon}<span>{screen.label}</span>
               </button>
@@ -74,13 +94,21 @@ function Shell() {
         </aside>
         <main className="console-main" id="main-content">
           <Flashbar />
-          {store.route === "overview" ? <Overview /> : store.route === "users" ? <UsersScreen /> : <RolesScreen />}
+          <ActiveScreen key={activeScreen.id} />
         </main>
       </div>
     </div>
   );
 }
 
-export default function App() {
-  return <StoreProvider><Shell /></StoreProvider>;
+export default function App({ screens = [] }: { screens?: readonly ConsoleScreen[] }) {
+  const registeredScreens = [...coreScreens];
+  for (const screen of screens) {
+    if (!/^[a-z][a-z0-9-]*$/.test(screen.id) || registeredScreens.some(({ id }) => id === screen.id)) {
+      throw new Error(`Invalid or duplicate Suzume screen ID: ${screen.id}`);
+    }
+    registeredScreens.push(screen);
+  }
+
+  return <StoreProvider><Shell screens={registeredScreens} /></StoreProvider>;
 }

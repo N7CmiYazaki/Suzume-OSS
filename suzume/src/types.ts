@@ -7,7 +7,6 @@ export type Role = typeof ROLES[number];
 export const PERMISSION_LABEL: Record<Permission, string> = {
   manage_users: "ユーザー管理",
 };
-export type ScreenId = "overview" | "users" | "roles";
 
 export interface User {
   id: string;

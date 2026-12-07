@@ -1,7 +1,7 @@
 {
-  "name": "suzume-oss",
+  "name": "@n7cmiyazaki/suzume",
   "version": "0.1.0",
-  "description": "Suzume authentication and user management demo console",
+  "description": "Suzume management application foundation demo",
   "type": "module",
   "engines": {
     "node": ">=22"

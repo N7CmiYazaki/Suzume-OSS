@@ -36,13 +36,17 @@ jobs:
             package-lock.json
             suzume/package-lock.json
       - name: Build and pack the npm package
+        id: package
         run: |
           npm ci
-          npm pack --ignore-scripts
+          archive="$(npm pack --ignore-scripts --silent)"
+          printf 'archive=%s\n' "$archive" >> "$GITHUB_OUTPUT"
       - name: Install the package and check the console with curl
         shell: bash
+        env:
+          ARCHIVE: ${{ steps.package.outputs.archive }}
         run: |
-          archive="$PWD/suzume-oss-0.1.0.tgz"
+          archive="$PWD/$ARCHIVE"
           cd "$(mktemp -d)"
           npm install "$archive"
           PORT=4173 ./node_modules/.bin/suzume >suzume.log 2>&1 &
@@ -57,5 +61,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: suzume-npm
-          path: suzume-oss-*.tgz
+          path: ${{ steps.package.outputs.archive }}
           if-no-files-found: error

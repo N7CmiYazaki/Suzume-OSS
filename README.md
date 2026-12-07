@@ -1,9 +1,15 @@
 # Suzume
 
-認証・TOTP・ユーザー管理・権限制御のためのアプリです。
+認証・TOTP・ユーザー管理・権限制御と共通 UI を備えた、管理アプリケーションの開発基盤です。
 
 - [Suzume](./suzume/README.md) は現行版です。Administrator と個別権限を使います。
 - [Suzume Admin](./suzume_admin/README.md) は比較や互換性確認用に同梱した旧版です。旧ロールと旧 API を使います。
+
+## 管理アプリケーションを組み立てる
+
+Suzume は認証、ユーザー、ロール、追加権限、共通ナビゲーションとフォームを提供します。業務データの保存やレコード単位の認可は、各アプリケーションの API で実装します。
+
+[React コンソールの拡張手順](./suzume/README.md#独自画面を追加する) と、タスクを追加して完了にできる Planner サンプルを同梱しています。
 
 ## ローカルで API を起動する
 
@@ -45,10 +51,10 @@ Cloudflare を使う場合は、証明書の発行中は **DNS only** にしま�
 
 ## npm でデモをインストールする
 
-npm レジストリへの公開後は Node.js 22 以降で以下を実行できます。
+npm レジストリへの公開後は Node.js 22 以降で以下を実行できます。公開名には npm アカウントまたは組織の `@n7cmiyazaki` スコープが必要です。
 
 ```sh
-npm install suzume-oss
+npm install @n7cmiyazaki/suzume
 npx suzume
 ```
 

@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
-import type { AuthState, Flash, ScreenId, User } from "./types";
+import type { AuthState, Flash, User } from "./types";
 import { api, apiConfigured } from "./api/client";
 import { uid } from "./util";
 
@@ -51,9 +51,13 @@ function loadDemoUsers(): User[] {
   });
 }
 
+function readRoute(): string {
+  return window.location.hash.match(/^#\/([a-z][a-z0-9-]*)$/)?.[1] ?? "overview";
+}
+
 interface Store {
-  route: ScreenId;
-  navigate: (screen: ScreenId) => void;
+  route: string;
+  navigate: (screen: string) => void;
   auth: AuthState | null;
   setAuth: Dispatch<SetStateAction<AuthState | null>>;
   users: User[];
@@ -74,10 +78,7 @@ const Context = createContext<Store>(null!);
 export const useStore = () => useContext(Context);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [route, setRoute] = useState<ScreenId>(() => {
-    const value = window.location.hash.replace("#/", "");
-    return value === "users" || value === "roles" ? value : "overview";
-  });
+  const [route, setRoute] = useState(readRoute);
   const [auth, setAuth] = useState<AuthState | null>(loadAuth);
   const [users, setUsers] = useState<User[]>(() => apiConfigured() ? [] : loadDemoUsers());
   const [theme, setTheme] = useState<"light" | "dark">(() => loadPersisted("theme", "light"));
@@ -112,10 +113,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(STORAGE_PREFIX + "navDocked", JSON.stringify(navDocked));
   }, [navDocked]);
   useEffect(() => {
-    const onHash = () => {
-      const value = window.location.hash.replace("#/", "");
-      setRoute(value === "users" || value === "roles" ? value : "overview");
-    };
+    const onHash = () => setRoute(readRoute());
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
