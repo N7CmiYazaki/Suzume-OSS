@@ -54,7 +54,7 @@ Cloudflare を使う場合は、証明書の発行中は **DNS only** にしま�
 npm レジストリへの公開後は Node.js 22 以降で以下を実行できます。公開名には npm アカウントまたは組織の `@n7cmiyazaki` スコープが必要です。
 
 ```sh
-npm install suzume-oss
+npm install @mgtc/suzume
 npx suzume
 ```
 
@@ -62,7 +62,7 @@ npx suzume
 
 ### npm に公開する
 
-初回公開は、npm アカウントの準備後に実施できます。GitHub Actions を使用する場合は、公開権限と CI での公開に必要な 2FA バイパス設定を持つ npm の granular access token を発行し、リポジトリの **Settings → Secrets and variables → Actions** に `NPM_TOKEN` として登録します。**Actions → Publish Suzume to npm → Run workflow** を `main` で実行すると、公開後にパッケージをレジストリからインストールして確認します。手元の認証済み npm CLI を使う場合は、リポジトリのルートで `npm ci` と `npm publish --access public` を実行できます。
+初回公開には npm の `@mgtc` スコープでパッケージを公開する権限が必要です。GitHub Actions を使用する場合は、公開権限と CI での公開に必要な 2FA バイパス設定を持つ npm の granular access token を発行し、リポジトリの **Settings → Secrets and variables → Actions** に `NPM_TOKEN` として登録します。**Actions → Publish Suzume to npm → Run workflow** を `main` で実行すると、公開後にパッケージをレジストリからインストールして確認します。手元の認証済み npm CLI を使う場合は、リポジトリのルートで `npm ci` と `npm publish --access public` を実行できます。
 
 初回公開後は、npm のパッケージ設定で GitHub Actions を Trusted Publisher に追加できます。リポジトリに `N7CmiYazaki/Suzume-OSS`、ワークフローに `publish-npm.yml` を指定し、登録後に `NPM_TOKEN` を削除すると OIDC で公開します。次の公開前にはルートの `package.json` と `package-lock.json` のバージョンを更新してください。
 

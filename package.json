@@ -1,5 +1,5 @@
 {
-  "name": "suzume-oss",
+  "name": "@mgtc/suzume",
   "version": "0.1.0",
   "description": "Suzume management application foundation demo",
   "type": "module",
