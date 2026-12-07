@@ -1,0 +1,70 @@
+name: Deploy Suzume to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            suzume/package-lock.json
+            suzume_admin/package-lock.json
+      - name: Build the current and legacy demos
+        env:
+          VITE_API_MODE: 'false'
+          VITE_API_URL: ''
+        run: |
+          npm ci --prefix suzume
+          npm run build --prefix suzume -- --base=./
+          npm ci --prefix suzume_admin
+          npm run build --prefix suzume_admin -- --base=./
+          mkdir -p site/legacy
+          cp -a suzume/dist/. site/
+          cp -a suzume_admin/dist/. site/legacy/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Verify the published pages with curl
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          test -n "$PAGE_URL"
+          for path in '' 'legacy/'; do
+            curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors \
+              "${PAGE_URL%/}/$path" -o index.html
+            grep -F '<title>Suzume' index.html
+            asset="$(sed -n 's/.*src="\.\/\(assets\/[^"]*\.js\)".*/\1/p' index.html)"
+            test -n "$asset"
+            curl --fail --silent --show-error --location "${PAGE_URL%/}/$path$asset" -o /dev/null
+          done

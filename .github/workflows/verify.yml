@@ -1,0 +1,61 @@
+name: Verify Suzume
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Rust
+        run: rustup update stable && rustup default stable
+      - name: Test the API
+        run: cargo test --locked --manifest-path suzume/api/Cargo.toml
+      - name: Verify the running API with curl
+        run: ./scripts/check-api.sh
+
+  npm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            suzume/package-lock.json
+      - name: Build and pack the npm package
+        run: |
+          npm ci
+          npm pack --ignore-scripts
+      - name: Install the package and check the console with curl
+        shell: bash
+        run: |
+          archive="$PWD/suzume-oss-0.1.0.tgz"
+          cd "$(mktemp -d)"
+          npm install "$archive"
+          PORT=4173 ./node_modules/.bin/suzume >suzume.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 \
+            http://127.0.0.1:4173/ -o index.html
+          grep -F '<title>Suzume</title>' index.html
+          asset="$(sed -n 's/.*src="\.\/\(assets\/[^"]*\.js\)".*/\1/p' index.html)"
+          test -n "$asset"
+          curl --fail --silent --show-error "http://127.0.0.1:4173/$asset" -o /dev/null
+      - uses: actions/upload-artifact@v4
+        with:
+          name: suzume-npm
+          path: suzume-oss-*.tgz
+          if-no-files-found: error
