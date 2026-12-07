@@ -1,5 +1,6 @@
 @import "./tokens.css";
 @import "./screens.css";
+@import "./screens/overview.css";
 
 * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--pc-hairline-strong) transparent; }
 html, body { height: 100%; margin: 0; }
@@ -57,7 +58,7 @@ code, pre, kbd { font-family: var(--pc-mono); }
   white-space: nowrap;
   transition: background var(--pc-dur) var(--pc-ease), border-color var(--pc-dur) var(--pc-ease);
 }
-.btn.primary { background: var(--pc-accent); color: var(--pc-on-accent); }
+.btn.primary { background: var(--pc-accent); color: var(--pc-on-accent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15), 0 1px 2px rgba(35, 28, 118, .16); }
 .btn.primary:hover { background: var(--pc-accent-hover); }
 .btn.secondary { border-color: var(--pc-hairline-strong); background: var(--pc-surface-1); }
 .btn.secondary:hover { border-color: var(--pc-accent); color: var(--pc-accent-text); }
@@ -226,7 +227,7 @@ input::placeholder, textarea::placeholder { color: var(--pc-text-tertiary); }
   background: var(--pc-surface-1);
   color: var(--pc-text);
 }
-.nav-header { display: flex; min-height: 76px; flex: 0 0 auto; align-items: center; justify-content: space-between; }
+.nav-header { display: flex; min-height: var(--pc-chrome-h); flex: 0 0 auto; align-items: center; justify-content: space-between; }
 .brand { display: flex; align-items: center; gap: 11px; padding: 5px 8px; border-radius: var(--pc-r-sm); }
 .brand:hover { background: var(--pc-surface-3); }
 .brand strong { color: var(--pc-text); font-family: var(--pc-display); font-size: 23px; letter-spacing: -.035em; }
@@ -245,16 +246,17 @@ input::placeholder, textarea::placeholder { color: var(--pc-text-tertiary); }
 .brand-mark.large { width: 44px; height: 44px; font-size: 21px; }
 .login-brand h1 span { color: var(--pc-accent); }
 .sidenav nav { flex: 1; overflow-y: auto; }
+.nav-group:first-child { margin-top: 23px; }
 .nav-group + .nav-group { margin-top: 25px; }
 .nav-caption { margin: 7px 10px 9px; color: var(--pc-text-tertiary); font-size: 11px; font-weight: 600; }
 .nav-link {
   display: flex;
   width: 100%;
-  min-height: 43px;
+  min-height: 36px;
   align-items: center;
   gap: 11px;
-  margin-bottom: 4px;
-  padding: 8px 10px;
+  margin-bottom: 3px;
+  padding: 6px 10px;
   border: 1px solid transparent;
   border-radius: var(--pc-r-sm);
   color: var(--pc-text-secondary);
@@ -271,7 +273,7 @@ input::placeholder, textarea::placeholder { color: var(--pc-text-tertiary); }
 .nav-foot { display: flex; align-items: center; gap: 5px; padding: 15px 0; border-top: 1px solid var(--pc-hairline); }
 .account-summary { display: flex; min-width: 0; flex: 1; align-items: center; gap: 9px; }
 .account-summary > div { display: grid; min-width: 0; line-height: 1.45; }
-.account-summary strong { overflow: hidden; font-size: 11.5px; text-overflow: ellipsis; }
+.account-summary strong { overflow: hidden; font-size: 12px; font-weight: 600; text-overflow: ellipsis; }
 .account-summary em { color: var(--pc-text-tertiary); font-size: 10.5px; font-style: normal; }
 .nav-dismiss, .nav-scrim, .topbar-logout { display: none; }
 .nav-flyout .sidenav { display: none; }
@@ -295,20 +297,7 @@ input::placeholder, textarea::placeholder { color: var(--pc-text-tertiary); }
 .data-table .table-empty { height: 96px; text-align: center; }
 .collection-footer { padding: 11px 14px; border-top: 1px solid var(--pc-hairline); color: var(--pc-text-secondary); font-size: 12px; }
 
-/* Overview and role management. */
-.overview-header { align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--pc-hairline); }
-.connection-badge { display: inline-flex; align-items: center; gap: 5px; margin-top: 7px; padding: 2px 7px; border-radius: var(--pc-r-sm); font-size: 11px; font-weight: 600; }
-.connection-badge i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.connection-badge.mode-demo { color: var(--pc-warning); background: var(--pc-warning-soft); }
-.connection-badge.mode-api { color: var(--pc-accent-text); background: var(--pc-accent-soft); }
-.overview-section h2 { margin-bottom: 8px; font-size: 15px; font-weight: 600; }
-.summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr)); gap: 1px; overflow: hidden; margin: 0; border: 1px solid var(--pc-hairline); border-radius: var(--pc-r-md); background: var(--pc-hairline); }
-.summary-grid > div { display: grid; min-height: 76px; align-content: center; gap: 5px; padding: 10px 13px; background: var(--pc-surface-1); }
-.summary-grid dt { display: flex; align-items: center; gap: 6px; color: var(--pc-text-secondary); font-size: 12px; }
-.summary-grid dt svg { color: var(--pc-text-secondary); }
-.summary-grid dd { margin: 0; font: 600 23px var(--pc-display); font-variant-numeric: tabular-nums; }
-.summary-grid dd small { margin-left: 7px; color: var(--pc-text-tertiary); font: 400 11px var(--pc-body); }
-.summary-grid .summary-role { font-size: 16px; overflow-wrap: anywhere; }
+/* Role management. */
 .role-card-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
 .role-card { display: flex; gap: 10px; padding: 12px; border: 1px solid var(--pc-hairline); border-radius: var(--pc-r-md); background: var(--pc-surface-1); }
 .role-icon { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border-radius: 8px; background: var(--pc-surface-3); color: var(--pc-text); }
@@ -342,6 +331,5 @@ input::placeholder, textarea::placeholder { color: var(--pc-text-tertiary); }
   .screen { padding: 22px 14px 36px; }
   .flashbar { padding: 8px 14px 0; }
   .role-card-grid { grid-template-columns: 1fr; }
-  .summary-grid { grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr)); }
   .collection-search { flex-basis: 100%; }
 }

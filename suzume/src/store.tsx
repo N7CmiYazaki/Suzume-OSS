@@ -1,7 +1,8 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import type { AuthState, Flash, User } from "./types";
 import { api, apiConfigured } from "./api/client";
+import { initialActivity, type ActivityEntry, type ActivityType } from "./activity";
 import { uid } from "./util";
 
 const STORAGE_PREFIX = "suzume.v1.";
@@ -26,10 +27,18 @@ function loadPersisted<T>(key: string, fallback: T): T {
   }
 }
 
-function loadAuth(): AuthState | null {
+type ConsoleSession = AuthState & { sessionId: string; activity: ActivityEntry[] };
+
+function loadAuth(): ConsoleSession | null {
   try {
     const value = sessionStorage.getItem(SESSION_KEY);
-    return value ? JSON.parse(value) as AuthState : null;
+    if (!value) return null;
+    const session = JSON.parse(value) as ConsoleSession;
+    return {
+      ...session,
+      sessionId: session.sessionId ?? uid("session"),
+      activity: session.activity ?? initialActivity(session, false),
+    };
   } catch {
     return null;
   }
@@ -52,14 +61,17 @@ function loadDemoUsers(): User[] {
 }
 
 function readRoute(): string {
-  return window.location.hash.match(/^#\/([a-z][a-z0-9-]*)$/)?.[1] ?? "overview";
+  return window.location.hash.match(/^#\/([a-z][a-z0-9-]*(?:\?.*)?)$/)?.[1] ?? "overview";
 }
 
 interface Store {
   route: string;
+  routeQuery: string;
   navigate: (screen: string) => void;
   auth: AuthState | null;
   setAuth: Dispatch<SetStateAction<AuthState | null>>;
+  activity: ActivityEntry[];
+  recordActivity: (type: ActivityType) => void;
   users: User[];
   setUsers: Dispatch<SetStateAction<User[]>>;
   theme: "light" | "dark";
@@ -78,8 +90,9 @@ const Context = createContext<Store>(null!);
 export const useStore = () => useContext(Context);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [route, setRoute] = useState(readRoute);
-  const [auth, setAuth] = useState<AuthState | null>(loadAuth);
+  const [location, setLocation] = useState(readRoute);
+  const [route, routeQuery = ""] = location.split("?");
+  const [auth, setSession] = useState(loadAuth);
   const [users, setUsers] = useState<User[]>(() => apiConfigured() ? [] : loadDemoUsers());
   const [theme, setTheme] = useState<"light" | "dark">(() => loadPersisted("theme", "light"));
   const [navDocked, setNavDocked] = useState(() => loadPersisted("navDocked", true));
@@ -100,7 +113,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (cancelled) return;
       if (result.ok) {
         const { role, permissions } = result.data;
-        setAuth((current) => current?.accessToken === accessToken ? { ...current, role, permissions } : current);
+        setSession((current) => current?.accessToken === accessToken ? { ...current, role, permissions } : current);
       }
     });
     return () => { cancelled = true; };
@@ -113,7 +126,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(STORAGE_PREFIX + "navDocked", JSON.stringify(navDocked));
   }, [navDocked]);
   useEffect(() => {
-    const onHash = () => setRoute(readRoute());
+    const onHash = () => setLocation(readRoute());
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
@@ -124,14 +137,40 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     window.setTimeout(() => setFlashes((items) => items.filter((item) => item.id !== id)), 5000);
   };
 
+  // Keep the activity feed in the same tab and session as its signed-in account.
+  const actor = auth?.email;
+  const sessionId = auth?.sessionId;
+  const recordActivity = useCallback((type: ActivityType) => {
+    if (!actor || !sessionId) return;
+    const entry = { id: uid("event"), type, actor, time: Date.now() };
+    setSession((session) => {
+      if (session?.sessionId !== sessionId) return session;
+      return { ...session, activity: [entry, ...session.activity].slice(0, 30) };
+    });
+  }, [actor, sessionId]);
+
+  const setAuth = useCallback<Store["setAuth"]>((update) => {
+    setSession((current) => {
+      const next = typeof update === "function" ? update(current) : update;
+      if (!next) return null;
+      if (typeof update === "function" && current?.email === next.email && current.mode === next.mode) {
+        return { ...current, ...next };
+      }
+      return { ...next, sessionId: uid("session"), activity: initialActivity(next, true) };
+    });
+  }, []);
+
   const value = useMemo<Store>(() => ({
     route,
+    routeQuery,
     navigate: (screen) => {
       window.location.hash = `/${screen}`;
-      setRoute(screen);
+      setLocation(readRoute());
     },
     auth,
     setAuth,
+    activity: auth?.activity ?? [],
+    recordActivity,
     users,
     setUsers,
     theme,
@@ -143,7 +182,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     flashes,
     flash,
     dismissFlash: (id) => setFlashes((items) => items.filter((item) => item.id !== id)),
-  }), [auth, flashes, navDocked, route, theme, users]);
+  }), [auth, flashes, navDocked, route, routeQuery, recordActivity, setAuth, theme, users]);
 
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

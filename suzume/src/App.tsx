@@ -45,6 +45,9 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
   useEffect(() => {
     if (mobileNav) document.getElementById("nav-dismiss")?.focus();
   }, [mobileNav]);
+  useEffect(() => {
+    document.getElementById("main-content")?.scrollTo({ top: 0 });
+  }, [store.route]);
   const auth = store.auth;
   if (!auth) return <LoginScreen />;
 

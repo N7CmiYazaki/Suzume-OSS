@@ -2,16 +2,16 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap");
 
 :root {
-  /* Surfaces and borders use a neutral grayscale. */
+  /* White raised surfaces on a cool slate canvas. */
   --pc-surface-1: #ffffff;
-  --pc-surface-2: #f8f8f8;
-  --pc-surface-3: #eeeeee;
+  --pc-surface-2: #f8fafc;
+  --pc-surface-3: #eef2f6;
   --pc-overlay: #ffffff;
   --pc-scrim: rgba(0, 0, 0, 0.42);
 
   /* border */
-  --pc-hairline: #e0e0e0;
-  --pc-hairline-strong: #b8b8b8;
+  --pc-hairline: #e0e5ec;
+  --pc-hairline-strong: #b6c1ce;
 
   /* Indigo for primary actions, selection and focus. */
   --pc-accent: #4f46e5;
@@ -21,13 +21,13 @@
   --pc-on-accent: #ffffff;
 
   /* text — 100/70/50% */
-  --pc-text: #171717;
-  --pc-text-secondary: #515151;
-  --pc-text-tertiary: #626262;
+  --pc-text: #182230;
+  --pc-text-secondary: #475569;
+  --pc-text-tertiary: #606e80;
 
   /* semantic */
-  --pc-success: var(--pc-text);
-  --pc-success-soft: var(--pc-surface-3);
+  --pc-success: #087650;
+  --pc-success-soft: #e9f8f0;
   --pc-warning: #854d0e;
   --pc-warning-soft: #fef3c7;
   --pc-danger: var(--pc-text);
@@ -81,7 +81,7 @@
   --pc-row-h: 48px;
 
   /* console derived */
-  --pc-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --pc-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.03);
   --pc-shadow-2: 0 8px 28px rgba(0, 0, 0, 0.12);
   --pc-focus: 0 0 0 2px var(--pc-surface-1), 0 0 0 4px var(--pc-accent);
 
@@ -91,23 +91,23 @@
 [data-density="compact"] { --pc-row-h: 36px; }
 
 html[data-theme="dark"], [data-reader-theme="dark"] {
-  --pc-surface-1: #191919;
-  --pc-surface-2: #111111;
-  --pc-surface-3: #242424;
-  --pc-overlay: #1d1d1d;
+  --pc-surface-1: #19212d;
+  --pc-surface-2: #111822;
+  --pc-surface-3: #26303f;
+  --pc-overlay: #1c2532;
   --pc-scrim: rgba(0, 0, 0, 0.6);
-  --pc-hairline: #353535;
-  --pc-hairline-strong: #575757;
+  --pc-hairline: #313c4b;
+  --pc-hairline-strong: #586575;
   --pc-accent: #a5b4fc;
   --pc-accent-hover: #c7d2fe;
   --pc-accent-text: #c7d2fe;
   --pc-accent-soft: #28254a;
-  --pc-on-accent: #111111;
-  --pc-text: #ededed;
-  --pc-text-secondary: #b6b6b6;
-  --pc-text-tertiary: #a2a2a2;
-  --pc-success: var(--pc-text);
-  --pc-success-soft: var(--pc-surface-3);
+  --pc-on-accent: #111822;
+  --pc-text: #edf1f7;
+  --pc-text-secondary: #bbc5d4;
+  --pc-text-tertiary: #9eacbf;
+  --pc-success: #76d9a9;
+  --pc-success-soft: #16382c;
   --pc-warning: #fcd34d;
   --pc-warning-soft: #3a2d14;
   --pc-danger: var(--pc-text);

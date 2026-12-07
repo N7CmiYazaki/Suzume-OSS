@@ -16,7 +16,14 @@ export function UsersScreen() {
   const [disableUser, setDisableUser] = useState<User | null>(null);
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState("");
-  const [roleFilter, setRoleFilter] = useState("");
+  const filters = new URLSearchParams(store.routeQuery);
+  const roleFilter = filters.get("role") ?? "";
+  const totpFilter = filters.get("totp") ?? "";
+  const changeFilter = (key: string, value: string) => {
+    if (value) filters.set(key, value);
+    else filters.delete(key);
+    store.navigate(filters.size ? `users?${filters}` : "users");
+  };
   const [statusFilter, setStatusFilter] = useState("");
   const apiActive = apiConfigured() && store.auth?.mode === "api";
   const token = store.auth?.accessToken ?? "";
@@ -45,6 +52,7 @@ export function UsersScreen() {
     } else {
       patchUser(user.id, { role, permissions: role === "administrator" ? user.permissions : [] });
     }
+    store.recordActivity("roleChanged");
     store.flash("success", `${user.email} のロールを ${role} に変更しました`);
   };
 
@@ -63,6 +71,7 @@ export function UsersScreen() {
       patchUser(user.id, { permissions });
       setBusy(false);
     }
+    store.recordActivity("permissionsChanged");
     store.flash("success", `${user.email} の権限を更新しました`);
   };
 
@@ -77,6 +86,7 @@ export function UsersScreen() {
       setBusy(false);
     }
     patchUser(disableUser.id, { status: "disabled" });
+    store.recordActivity("userDisabled");
     store.flash("success", `${disableUser.email} を無効化しました`);
     setDisableUser(null);
   };
@@ -97,7 +107,8 @@ export function UsersScreen() {
   const visibleUsers = store.users.filter((user) =>
     (user.email.toLowerCase().includes(search) || user.id.toLowerCase().includes(search)) &&
     (!roleFilter || user.role === roleFilter) &&
-    (!statusFilter || user.status === statusFilter));
+    (!statusFilter || user.status === statusFilter) &&
+    (!totpFilter || (user.totpEnabled ? "enrolled" : "missing") === totpFilter));
 
   return (
     <div className="screen">
@@ -115,9 +126,14 @@ export function UsersScreen() {
             <input type="search" aria-label="ユーザーを検索" placeholder="メールアドレスまたは ID"
               value={query} onChange={(event) => setQuery(event.target.value)} />
           </label>
-          <select aria-label="ロールで絞り込む" value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)}>
+          <select aria-label="ロールで絞り込む" value={roleFilter} onChange={(event) => changeFilter("role", event.target.value)}>
             <option value="">すべてのロール</option>
             {ROLES.map((role) => <option key={role} value={role}>{ROLE_LABEL[role]}</option>)}
+          </select>
+          <select aria-label="TOTP 登録状況で絞り込む" value={totpFilter} onChange={(event) => changeFilter("totp", event.target.value)}>
+            <option value="">すべての TOTP 登録状況</option>
+            <option value="missing">TOTP 未登録</option>
+            <option value="enrolled">TOTP 登録済み</option>
           </select>
           <select aria-label="状態で絞り込む" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
             <option value="">すべての状態</option>
@@ -130,7 +146,7 @@ export function UsersScreen() {
             <thead><tr><th>ユーザー</th><th>ロール</th><th>追加権限</th><th>TOTP</th><th>状態</th><th className="actions-col">操作</th></tr></thead>
             <tbody>
               {visibleUsers.length === 0 && <tr><td className="table-empty" colSpan={6}>
-                {search || roleFilter || statusFilter ? "条件に一致するユーザーがいません。" : "表示できるユーザーがいません。"}
+                {search || roleFilter || statusFilter || totpFilter ? "条件に一致するユーザーがいません。" : "表示できるユーザーがいません。"}
               </td></tr>}
               {visibleUsers.map((user) => (
               <tr key={user.id}>
@@ -174,6 +190,7 @@ export function UsersScreen() {
             <button className="btn primary" disabled={newPassword.length < 12} onClick={async () => {
               patchUser(resetUser.id, { passwordHash: await sha256Hex(newPassword) });
               setResetUser(null);
+              store.recordActivity("passwordReset");
               store.flash("success", "パスワードを再設定しました");
             }}><SolarIcon name="shieldCheck" size={14} />再設定</button></>}>
           <Field label="新しいパスワード" hint="12文字以上"><input autoFocus type="password" value={newPassword}

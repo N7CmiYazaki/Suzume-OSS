@@ -23,7 +23,7 @@ export function InviteUserButton({ disabled = false }: { disabled?: boolean }) {
 }
 
 function InviteUserDialog({ onClose }: { onClose: () => void }) {
-  const { auth, canManageUsers, users, setUsers, flash } = useStore();
+  const { auth, canManageUsers, users, setUsers, flash, recordActivity } = useStore();
   const formId = useId();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -56,6 +56,7 @@ function InviteUserDialog({ onClose }: { onClose: () => void }) {
           status: "active", permissions: [], totpEnabled: false,
         }]);
       }
+      recordActivity("userCreated");
       flash("success", `${address} を登録しました。`);
       onClose();
     } catch {

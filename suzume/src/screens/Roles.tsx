@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+import { useStore } from "../store";
 import { SolarIcon } from "../components/SolarIcon";
 import { ROLE_DESCRIPTION, ROLE_LABEL, ROLES } from "../types";
 
@@ -7,6 +9,13 @@ const permissions = [
 ];
 
 export function RolesScreen() {
+  const { recordActivity } = useStore();
+  const recorded = useRef(false);
+  useEffect(() => {
+    if (!recorded.current) recordActivity("rolesViewed");
+    recorded.current = true;
+  }, [recordActivity]);
+
   return (
     <div className="screen">
       <div className="page-head">

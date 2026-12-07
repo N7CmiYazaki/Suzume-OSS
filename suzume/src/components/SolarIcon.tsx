@@ -24,8 +24,22 @@ import trash2 from "@iconify-icons/solar/trash-bin-trash-bold-duotone";
 import userPlus from "@iconify-icons/solar/user-plus-rounded-bold-duotone";
 import minus from "@iconify-icons/solar/minus-circle-bold-duotone";
 import plus from "@iconify-icons/solar/add-circle-bold-duotone";
+import login from "@iconify-icons/solar/login-2-bold-duotone";
+import calendar from "@iconify-icons/solar/calendar-bold-duotone";
+import history from "@iconify-icons/solar/history-bold-duotone";
+import layers from "@iconify-icons/solar/layers-bold-duotone";
+import chevronDown from "@iconify-icons/solar/alt-arrow-down-bold-duotone";
+import arrowRight from "@iconify-icons/solar/arrow-right-bold-duotone";
+import shieldWarning from "@iconify-icons/solar/shield-warning-bold-duotone";
 
 const icons = {
+  shieldWarning,
+  arrowRight,
+  chevronDown,
+  layers,
+  history,
+  calendar,
+  login,
   arrowLeft,
   check,
   clipboardList,
