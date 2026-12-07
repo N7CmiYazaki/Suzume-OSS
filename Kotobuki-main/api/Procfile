@@ -1,0 +1,2 @@
+web: ./target/release/kotobuki-api
+release: ./target/release/kotobuki-api migrate

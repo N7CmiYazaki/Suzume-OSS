@@ -1,0 +1,208 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Kotobuki / MIRAI JOURNAL API",
+    "version": "0.2.0",
+    "description": "Heroku Rust API — 認証・コンテンツ処理・セキュリティ制御 (仕様書 v1.0)。このファイルは utoipa 出力のスナップショット。再生成: cargo run --manifest-path api/Cargo.toml -- openapi > api/openapi.json"
+  },
+  "paths": {
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": ["auth"], "operationId": "login",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginRequest" } } } },
+        "responses": {
+          "200": { "description": "Password accepted; 2FA challenge issued", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ChallengeEnvelope" } } } },
+          "401": { "description": "Invalid credentials", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } },
+          "429": { "description": "Rate limited", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } }
+        }
+      }
+    },
+    "/api/v1/auth/2fa/verify": {
+      "post": {
+        "tags": ["auth"], "operationId": "verify2fa",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TotpVerifyRequest" } } } },
+        "responses": {
+          "200": { "description": "TOTP accepted; tokens issued", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TokenEnvelope" } } } },
+          "401": { "description": "Invalid code or challenge", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } }
+        }
+      }
+    },
+    "/api/v1/auth/2fa/enroll": {
+      "post": {
+        "tags": ["auth"], "operationId": "enroll2fa",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnrollRequest" } } } },
+        "responses": {
+          "200": { "description": "otpauth URI issued", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnrollEnvelope" } } } },
+          "409": { "description": "Already enrolled", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } }
+        }
+      }
+    },
+    "/api/v1/auth/2fa/confirm": {
+      "post": {
+        "tags": ["auth"], "operationId": "confirm2fa",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnrollConfirmRequest" } } } },
+        "responses": {
+          "200": { "description": "TOTP activated; recovery codes shown once", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EnrollConfirmEnvelope" } } } },
+          "401": { "description": "Invalid code", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } }
+        }
+      }
+    },
+    "/api/v1/auth/2fa/recovery": {
+      "post": {
+        "tags": ["auth"], "operationId": "recovery",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RecoveryRequest" } } } },
+        "responses": {
+          "200": { "description": "Recovery code accepted", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TokenEnvelope" } } } },
+          "401": { "description": "Invalid or used code", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } }
+        }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "tags": ["auth"], "operationId": "refresh",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RefreshRequest" } } } },
+        "responses": {
+          "200": { "description": "Rotated tokens issued", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TokenEnvelope" } } } },
+          "401": { "description": "Invalid, expired or reused token", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": ["auth"], "operationId": "logout",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LogoutRequest" } } } },
+        "responses": { "200": { "description": "Session revoked" } }
+      }
+    },
+    "/api/v1/auth/logout-all": {
+      "post": {
+        "tags": ["auth"], "operationId": "logoutAll", "security": [{ "bearer": [] }],
+        "responses": {
+          "200": { "description": "All sessions revoked" },
+          "401": { "description": "Authentication required", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } }
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "tags": ["auth"], "operationId": "me", "security": [{ "bearer": [] }],
+        "responses": {
+          "200": { "description": "Authenticated user", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MeEnvelope" } } } },
+          "401": { "description": "Authentication required", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } }
+        }
+      }
+    },
+    "/api/v1/auth/password": {
+      "post": {
+        "tags": ["auth"], "operationId": "changePassword", "security": [{ "bearer": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PasswordChangeRequest" } } } },
+        "responses": {
+          "200": { "description": "Password changed; all sessions revoked" },
+          "401": { "description": "Current password mismatch", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } }
+        }
+      }
+    },
+    "/api/v1/auth/users": {
+      "post": {
+        "tags": ["auth"], "operationId": "createUser", "security": [{ "bearer": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateUserRequest" } } } },
+        "responses": {
+          "201": { "description": "User created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MeEnvelope" } } } },
+          "403": { "description": "super_admin required", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } }
+        }
+      }
+    },
+    "/api/v1/auth/users/{id}/disable": {
+      "post": {
+        "tags": ["auth"], "operationId": "disableUser", "security": [{ "bearer": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "User disabled and sessions revoked" },
+          "403": { "description": "admin required", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorEnvelope" } } } }
+        }
+      }
+    },
+    "/api/v1/content/render": {
+      "post": {
+        "tags": ["content"], "operationId": "renderContent",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ContentRequest" } } } },
+        "responses": {
+          "200": { "description": "Markdown rendered and sanitized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RenderEnvelope" } } } },
+          "401": { "description": "Invalid service authentication" },
+          "422": { "description": "Invalid content" }
+        }
+      }
+    },
+    "/api/v1/content/sanitize": {
+      "post": {
+        "tags": ["content"], "operationId": "sanitizeContent",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ContentRequest" } } } },
+        "responses": {
+          "200": { "description": "HTML sanitized", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RenderEnvelope" } } } },
+          "422": { "description": "Invalid content" }
+        }
+      }
+    },
+    "/api/v1/content/validate": {
+      "post": {
+        "tags": ["content"], "operationId": "validateContent",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ContentRequest" } } } },
+        "responses": {
+          "200": { "description": "Content is valid", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ValidationEnvelope" } } } },
+          "422": { "description": "Invalid content" }
+        }
+      }
+    },
+    "/api/v1/content/preview": {
+      "post": {
+        "tags": ["content"], "operationId": "previewContent",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PreviewRequest" } } } },
+        "responses": {
+          "200": { "description": "Preview data with sanitized HTML", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PreviewEnvelope" } } } },
+          "422": { "description": "Invalid content" }
+        }
+      }
+    },
+    "/health": { "get": { "tags": ["system"], "operationId": "health", "responses": { "200": { "description": "Process is alive" } } } },
+    "/ready": { "get": { "tags": ["system"], "operationId": "ready", "responses": { "200": { "description": "Ready" }, "503": { "description": "Unavailable" } } } },
+    "/openapi.json": { "get": { "tags": ["system"], "operationId": "openapi", "responses": { "200": { "description": "OpenAPI definition" } } } }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearer": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" },
+      "serviceAuth": { "type": "apiKey", "in": "header", "name": "x-kotobuki-signature", "description": "HMAC-SHA256署名。x-kotobuki-timestamp / x-kotobuki-nonce と併用 (§5.2)" }
+    },
+    "schemas": {
+      "LoginRequest": { "type": "object", "required": ["email", "password"], "properties": { "email": { "type": "string", "format": "email" }, "password": { "type": "string", "minLength": 1, "maxLength": 256 } } },
+      "ChallengeResponse": { "type": "object", "required": ["challenge_id", "requires_2fa", "expires_in", "enrollment_required"], "properties": { "challenge_id": { "type": "string", "format": "uuid" }, "requires_2fa": { "type": "boolean" }, "expires_in": { "type": "integer", "format": "int64" }, "enrollment_required": { "type": "boolean" } } },
+      "TotpVerifyRequest": { "type": "object", "required": ["challenge_id", "code"], "properties": { "challenge_id": { "type": "string" }, "code": { "type": "string", "minLength": 6, "maxLength": 6 } } },
+      "EnrollRequest": { "type": "object", "required": ["challenge_id"], "properties": { "challenge_id": { "type": "string" } } },
+      "EnrollResponse": { "type": "object", "required": ["otpauth_uri", "secret_base32", "expires_in"], "properties": { "otpauth_uri": { "type": "string" }, "secret_base32": { "type": "string" }, "expires_in": { "type": "integer", "format": "int64" } } },
+      "EnrollConfirmRequest": { "type": "object", "required": ["challenge_id", "code"], "properties": { "challenge_id": { "type": "string" }, "code": { "type": "string", "minLength": 6, "maxLength": 6 } } },
+      "EnrollConfirmResponse": { "type": "object", "required": ["access_token", "refresh_token", "token_type", "expires_in", "recovery_codes"], "properties": { "access_token": { "type": "string" }, "refresh_token": { "type": "string" }, "token_type": { "type": "string" }, "expires_in": { "type": "integer", "format": "int64" }, "recovery_codes": { "type": "array", "items": { "type": "string" } } } },
+      "RecoveryRequest": { "type": "object", "required": ["challenge_id", "code"], "properties": { "challenge_id": { "type": "string" }, "code": { "type": "string" } } },
+      "TokenResponse": { "type": "object", "required": ["access_token", "refresh_token", "token_type", "expires_in"], "properties": { "access_token": { "type": "string" }, "refresh_token": { "type": "string" }, "token_type": { "type": "string" }, "expires_in": { "type": "integer", "format": "int64" } } },
+      "RefreshRequest": { "type": "object", "required": ["refresh_token"], "properties": { "refresh_token": { "type": "string" } } },
+      "LogoutRequest": { "type": "object", "required": ["refresh_token"], "properties": { "refresh_token": { "type": "string" } } },
+      "PasswordChangeRequest": { "type": "object", "required": ["current_password", "new_password"], "properties": { "current_password": { "type": "string" }, "new_password": { "type": "string", "minLength": 12, "maxLength": 256 } } },
+      "MeResponse": { "type": "object", "required": ["id", "email", "role", "totp_enabled", "is_active"], "properties": { "id": { "type": "string" }, "email": { "type": "string" }, "role": { "type": "string", "enum": ["super_admin", "admin", "editor", "viewer"] }, "totp_enabled": { "type": "boolean" }, "is_active": { "type": "boolean" } } },
+      "CreateUserRequest": { "type": "object", "required": ["email", "password", "role"], "properties": { "email": { "type": "string" }, "password": { "type": "string", "minLength": 12 }, "role": { "type": "string", "enum": ["super_admin", "admin", "editor", "viewer"] } } },
+      "ContentRequest": { "type": "object", "required": ["content"], "properties": { "content": { "type": "string", "minLength": 1, "maxLength": 100000 } } },
+      "RenderResponse": { "type": "object", "required": ["html", "sanitized", "sanitizer_version"], "properties": { "html": { "type": "string", "description": "サニタイズ済みHTMLフラグメント (§6.6)" }, "sanitized": { "type": "boolean" }, "sanitizer_version": { "type": "string" } } },
+      "ValidationResponse": { "type": "object", "required": ["valid", "characters"], "properties": { "valid": { "type": "boolean" }, "characters": { "type": "integer" } } },
+      "PreviewRequest": { "type": "object", "required": ["content"], "properties": { "title": { "type": "string", "maxLength": 300, "nullable": true }, "content": { "type": "string", "minLength": 1, "maxLength": 100000 } } },
+      "PreviewHeading": { "type": "object", "required": ["level", "text"], "properties": { "level": { "type": "integer" }, "text": { "type": "string" } } },
+      "PreviewResponse": { "type": "object", "required": ["html", "sanitized", "sanitizer_version", "reading_minutes", "excerpt", "headings"], "properties": { "html": { "type": "string" }, "sanitized": { "type": "boolean" }, "sanitizer_version": { "type": "string" }, "reading_minutes": { "type": "integer" }, "excerpt": { "type": "string" }, "headings": { "type": "array", "items": { "$ref": "#/components/schemas/PreviewHeading" } } } },
+      "ErrorBody": { "type": "object", "required": ["code", "message", "request_id"], "properties": { "code": { "type": "string" }, "message": { "type": "string" }, "request_id": { "type": "string" } } },
+      "ErrorEnvelope": { "type": "object", "required": ["success", "error"], "properties": { "success": { "type": "boolean", "enum": [false] }, "error": { "$ref": "#/components/schemas/ErrorBody" } } },
+      "ChallengeEnvelope": { "type": "object", "required": ["success", "data"], "properties": { "success": { "type": "boolean" }, "data": { "$ref": "#/components/schemas/ChallengeResponse" } } },
+      "TokenEnvelope": { "type": "object", "required": ["success", "data"], "properties": { "success": { "type": "boolean" }, "data": { "$ref": "#/components/schemas/TokenResponse" } } },
+      "EnrollEnvelope": { "type": "object", "required": ["success", "data"], "properties": { "success": { "type": "boolean" }, "data": { "$ref": "#/components/schemas/EnrollResponse" } } },
+      "EnrollConfirmEnvelope": { "type": "object", "required": ["success", "data"], "properties": { "success": { "type": "boolean" }, "data": { "$ref": "#/components/schemas/EnrollConfirmResponse" } } },
+      "MeEnvelope": { "type": "object", "required": ["success", "data"], "properties": { "success": { "type": "boolean" }, "data": { "$ref": "#/components/schemas/MeResponse" } } },
+      "RenderEnvelope": { "type": "object", "required": ["success", "data"], "properties": { "success": { "type": "boolean" }, "data": { "$ref": "#/components/schemas/RenderResponse" } } },
+      "ValidationEnvelope": { "type": "object", "required": ["success", "data"], "properties": { "success": { "type": "boolean" }, "data": { "$ref": "#/components/schemas/ValidationResponse" } } },
+      "PreviewEnvelope": { "type": "object", "required": ["success", "data"], "properties": { "success": { "type": "boolean" }, "data": { "$ref": "#/components/schemas/PreviewResponse" } } }
+    }
+  }
+}

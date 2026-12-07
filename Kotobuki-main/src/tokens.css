@@ -1,0 +1,129 @@
+/* ============================================================
+   Kotobuki design tokens — 仕様書§5.4 tokens.json 相当
+   読者面(public)と管理コンソール(console)で同一トークンを共有 (P4/P5)
+   ============================================================ */
+@import url("https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap");
+
+:root {
+  /* surface — 3階層 + washi warm neutrals */
+  --pc-surface-1: #ffffff;
+  --pc-surface-2: #f6f5f1;
+  --pc-surface-3: #eceae3;
+  --pc-overlay: #ffffff;
+  --pc-scrim: rgba(24, 26, 32, 0.44);
+
+  /* border */
+  --pc-hairline: #ddd9cf;
+  --pc-hairline-strong: #c8c4b8;
+
+  /* accent — 藍紺 (ブランド1色・hoverは色相を変えず明度のみ §5.4) */
+  --pc-accent: #2f5aa8;
+  --pc-accent-hover: #26498d;
+  --pc-accent-text: #2f5aa8;
+  --pc-accent-soft: #e9eff9;
+  --pc-on-accent: #ffffff;
+
+  /* text — 100/70/50% */
+  --pc-text: #1f232b;
+  --pc-text-secondary: #565c68;
+  --pc-text-tertiary: #737987;
+
+  /* semantic */
+  --pc-success: #2e7d5b;
+  --pc-success-soft: #e6f2ec;
+  --pc-warning: #a8721f;
+  --pc-warning-soft: #f8efdd;
+  --pc-danger: #c0392b;
+  --pc-danger-soft: #f9e9e6;
+  --pc-info: #2f5aa8;
+  --pc-info-soft: #e9eff9;
+
+  /* chart / category — 6-8 hues (和の顔料) */
+  --pc-hue-1: #2f5aa8; /* 藍 */
+  --pc-hue-2: #c0392b; /* 朱 */
+  --pc-hue-3: #6b8f3e; /* 抹茶 */
+  --pc-hue-4: #c99a2e; /* 金茶 */
+  --pc-hue-5: #8a4a7d; /* 梅紫 */
+  --pc-hue-6: #2e8b8b; /* 浅葱 */
+  --pc-hue-7: #5a6b8c; /* 鈍色 */
+  --pc-hue-8: #b0714f; /* 赤銅 */
+
+  /* spacing — 8px基準 (Google spacer準拠) */
+  --pc-sp-1: 8px;
+  --pc-sp-2: 16px;
+  --pc-sp-3: 24px;
+  --pc-sp-4: 36px;
+  --pc-sp-5: 48px;
+  --pc-sp-6: 64px;
+  --pc-sp-7: 96px;
+  --pc-sp-8: 120px;
+
+  /* radius — チップとCTA=ピル / 画像16 / カード容器直角 */
+  --pc-r-sm: 8px;
+  --pc-r-md: 16px;
+  --pc-r-pill: 999px;
+
+  /* motion */
+  --pc-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --pc-dur: 200ms;
+
+  /* type — display/body分離・和文はNoto Sans JPを明示フォールバック */
+  --pc-display: "Inter Tight", "Noto Sans JP", sans-serif;
+  --pc-body: "Inter", "Noto Sans JP", sans-serif;
+  --pc-mono: "IBM Plex Mono", "Noto Sans JP", monospace;
+
+  /* layout */
+  --pc-page-max: 1280px;
+  --pc-prose: min(680px, 83.333%);
+  --pc-gutter: 24px;
+
+  /* chrome */
+  --pc-chrome-h: 56px;
+  --pc-cta-h: 48px;
+  --pc-nav-w: 280px;
+  --pc-row-h: 48px;
+
+  /* console derived */
+  --pc-shadow-1: 0 1px 2px rgba(31, 35, 43, 0.05);
+  --pc-shadow-2: 0 8px 28px rgba(31, 35, 43, 0.14);
+  --pc-focus: 0 0 0 2px var(--pc-surface-1), 0 0 0 4px var(--pc-accent);
+
+  color-scheme: light;
+}
+
+[data-density="compact"] { --pc-row-h: 36px; }
+
+html[data-theme="dark"], [data-reader-theme="dark"] {
+  --pc-surface-1: #161a1e;
+  --pc-surface-2: #0e1114;
+  --pc-surface-3: #1f242a;
+  --pc-overlay: #1c2127;
+  --pc-scrim: rgba(0, 0, 0, 0.6);
+  --pc-hairline: #2c333b;
+  --pc-hairline-strong: #3d454f;
+  --pc-accent: #6f97d8;
+  --pc-accent-hover: #87a9e0;
+  --pc-accent-text: #8fb0e6;
+  --pc-accent-soft: #202c40;
+  --pc-on-accent: #0e1114;
+  --pc-text: #e8eaed;
+  --pc-text-secondary: #a7adb8;
+  --pc-text-tertiary: #8b929e;
+  --pc-success: #58b189;
+  --pc-success-soft: #17302a;
+  --pc-warning: #d3a04c;
+  --pc-warning-soft: #33290f;
+  --pc-danger: #e0705f;
+  --pc-danger-soft: #3a1f1b;
+  --pc-info: #8fb0e6;
+  --pc-info-soft: #202c40;
+  --pc-hue-1: #7fa3e0; --pc-hue-2: #e0705f; --pc-hue-3: #9dc06a; --pc-hue-4: #dfb659;
+  --pc-hue-5: #c084b3; --pc-hue-6: #5fb8b8; --pc-hue-7: #93a3c2; --pc-hue-8: #d69a77;
+  --pc-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --pc-shadow-2: 0 10px 32px rgba(0, 0, 0, 0.55);
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

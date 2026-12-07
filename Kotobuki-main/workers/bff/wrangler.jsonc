@@ -1,0 +1,15 @@
+{
+  "$schema": "https://unpkg.com/wrangler@latest/config-schema.json",
+  "name": "kotobuki-bff",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-02",
+  "vars": {
+    "API_BASE": "https://YOUR-HEROKU-APP.herokuapp.com"
+  },
+  "kv_namespaces": [
+    { "binding": "SESSIONS", "id": "04cf739e9f764722a57764b181803470" }
+  ],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "kotobuki-cms", "database_id": "b57f17aa-1c0e-4ca8-8367-fcab755e0b06" }
+  ]
+}

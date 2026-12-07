@@ -1,0 +1,41 @@
+/* ============================================================
+   プレビュー枠 (実サイトiframe) + 詳細ペイン本文
+   ============================================================ */
+.reader-preview { display: flex; flex-direction: column; min-height: 0; flex: 1; background: var(--pc-surface-3); }
+.reader-preview.full { height: 100%; }
+.rp-chrome { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--pc-surface-1); border-bottom: 1px solid var(--pc-hairline); flex: 0 0 auto; flex-wrap: wrap; }
+.rp-dots { display: inline-flex; gap: 4px; }
+.rp-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--pc-hairline-strong); }
+.rp-dots i:first-child { background: var(--pc-hue-2); }
+.rp-dots i:nth-child(2) { background: var(--pc-hue-4); }
+.rp-dots i:last-child { background: var(--pc-hue-3); }
+.rp-site-chip { font-family: var(--pc-display); font-size: 10px; font-weight: 700; letter-spacing: .06em; color: var(--pc-text); background: var(--pc-surface-2); border: 1px solid var(--pc-hairline); border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+.rp-url { flex: 1; min-width: 100px; font-family: var(--pc-mono); font-size: 10px; color: var(--pc-text-tertiary); background: var(--pc-surface-2); border: 1px solid var(--pc-hairline); border-radius: 999px; padding: 3px 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-bp { display: inline-flex; gap: 2px; background: var(--pc-surface-2); border-radius: var(--pc-r-sm); padding: 2px; }
+.rp-bp button { display: grid; place-items: center; min-width: 26px; height: 24px; padding: 0 6px; border-radius: 6px; color: var(--pc-text-tertiary); font-size: 9.5px; font-weight: 700; }
+.rp-bp button.on { background: var(--pc-surface-1); color: var(--pc-accent-text); box-shadow: var(--pc-shadow-1); }
+.rp-copied { font-size: 9.5px; font-weight: 700; color: var(--pc-success); }
+.rp-stage { flex: 1; overflow: auto; min-height: 0; padding: 0; scrollbar-gutter: stable; }
+.reader-preview.compact .rp-stage { background: var(--pc-surface-3); }
+.rp-frame { background: #fff; box-shadow: 0 0 0 1px var(--pc-hairline); overflow: hidden; }
+.reader-overlay { position: fixed; inset: 0; z-index: 130; background: var(--pc-surface-2); animation: fade-in 160ms var(--pc-ease); display: flex; flex-direction: column; }
+
+/* ---------- 詳細ペインの本文 (Markdownレンダリング) ---------- */
+.pc-prose { font-size: 12.5px; line-height: 1.95; color: var(--pc-text); }
+.pc-prose p { margin: 0 0 1.1em; }
+.pc-prose h2, .pc-prose h3, .pc-prose h4, .pc-prose h5 { font-family: var(--pc-display); line-height: 1.5; margin: 1.6em 0 .6em; }
+.pc-prose h2 { font-size: 1.25em; border-bottom: 1px solid var(--pc-hairline); padding-bottom: .3em; }
+.pc-prose h3 { font-size: 1.1em; }
+.pc-prose ul, .pc-prose ol { margin: 0 0 1.1em; padding-left: 1.4em; }
+.pc-prose li { margin-bottom: .3em; }
+.pc-prose blockquote { margin: 1.2em 0; padding: 2px 0 2px 14px; border-left: 3px solid var(--pc-accent); color: var(--pc-text-secondary); }
+.pc-prose a { color: var(--pc-accent-text); }
+.pc-prose code { font-size: .85em; background: var(--pc-surface-3); border-radius: 5px; padding: 1px 5px; }
+.pc-prose hr { border: 0; border-top: 1px solid var(--pc-hairline); margin: 1.6em auto; width: 60%; }
+.pc-prose img { max-width: 100%; border-radius: var(--pc-r-sm); }
+.pc-code { background: var(--pc-surface-3); border: 1px solid var(--pc-hairline); border-radius: var(--pc-r-sm); padding: 10px 12px; overflow-x: auto; font-size: 11px; line-height: 1.7; margin: 0 0 1.1em; }
+.pc-code code { background: transparent; padding: 0; }
+.pc-notice { background: var(--pc-accent-soft); border-radius: var(--pc-r-sm); padding: 10px 14px; font-size: .92em; line-height: 1.8; margin: 0 0 1.1em; border: 1px solid color-mix(in srgb, var(--pc-accent) 22%, transparent); }
+.pc-wide { margin: 1.2em 0; }
+.pc-wide img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: var(--pc-r-sm); display: block; }
+.pc-wide figcaption { font-size: 10.5px; color: var(--pc-text-tertiary); margin-top: 4px; text-align: center; }
