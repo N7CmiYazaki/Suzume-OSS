@@ -1,5 +1,5 @@
-# Suzume-OSS
+# Suzume
 
-## 独立アプリ
+認証・TOTP・ユーザー管理・権限制御のためのアプリです。
 
-- [suzume-admin](./suzume-admin): Kotobukiから抽出した認証・TOTP・ユーザー・権限管理・API・共通コンソール
+[セットアップと権限の説明](./suzume/README.md)

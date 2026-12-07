@@ -1,0 +1,429 @@
+use std::sync::Arc;
+
+use axum::{
+    body::{to_bytes, Body},
+    http::{Request, StatusCode},
+};
+use serde_json::{json, Value};
+use suzume_api::{
+    app,
+    models::{Permission, Role},
+    AppState, MemoryRepo, Settings,
+};
+use tower::ServiceExt;
+
+fn settings() -> Settings {
+    Settings {
+        app_env: "test".into(),
+        port: 8080,
+        jwt_signing_key: "integration-test-jwt-signing-key-32chars!".into(),
+        totp_encryption_key: [7u8; 32],
+        jwt_issuer: "suzume-api".into(),
+        jwt_audience: "suzume-console".into(),
+        jwt_access_ttl: 600,
+        jwt_refresh_ttl: 604800,
+        rate_limit_enabled: true,
+    }
+}
+
+async fn state_with_user(email: &str, role: Role, permissions: Vec<Permission>) -> AppState {
+    let repo = MemoryRepo::new();
+    suzume_api::repo::seed_dev_user(&repo, email, "test-password-123", role, permissions)
+        .await
+        .unwrap();
+    AppState::new(settings(), Arc::new(repo))
+}
+
+async fn call(
+    state: &AppState,
+    method: &str,
+    path: &str,
+    body: Option<Value>,
+    bearer: Option<&str>,
+) -> (StatusCode, Value) {
+    let bytes = body
+        .map(|v| serde_json::to_vec(&v).unwrap())
+        .unwrap_or_default();
+    let mut request = Request::builder().method(method).uri(path);
+    if let Some(token) = bearer {
+        request = request.header("authorization", format!("Bearer {token}"));
+    }
+    if !bytes.is_empty() {
+        request = request.header("content-type", "application/json");
+    }
+    let response = app(state.clone())
+        .oneshot(request.body(Body::from(bytes)).unwrap())
+        .await
+        .unwrap();
+    let status = response.status();
+    let bytes = to_bytes(response.into_body(), 2_000_000).await.unwrap();
+    let value = if bytes.is_empty() {
+        Value::Null
+    } else {
+        serde_json::from_slice(&bytes).unwrap()
+    };
+    (status, value)
+}
+
+fn base32_decode(input: &str) -> Vec<u8> {
+    const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+    let mut bits = 0u32;
+    let mut acc = 0u32;
+    let mut out = Vec::new();
+    for c in input.chars().filter(|c| *c != '=') {
+        let v = ALPHABET
+            .iter()
+            .position(|a| *a == c.to_ascii_uppercase() as u8)
+            .unwrap() as u32;
+        acc = (acc << 5) | v;
+        bits += 5;
+        if bits >= 8 {
+            bits -= 8;
+            out.push(((acc >> bits) & 0xff) as u8);
+        }
+    }
+    out
+}
+
+fn totp_code(secret: &str, email: &str) -> String {
+    totp_rs::TOTP::new(
+        totp_rs::Algorithm::SHA1,
+        6,
+        1,
+        30,
+        base32_decode(secret),
+        Some("Suzume".into()),
+        email.to_owned(),
+    )
+    .unwrap()
+    .generate_current()
+    .unwrap()
+}
+
+async fn full_enroll(state: &AppState, email: &str) -> String {
+    let (status, challenge) = call(
+        state,
+        "POST",
+        "/api/v1/auth/login",
+        Some(json!({"email": email, "password": "test-password-123"})),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{challenge}");
+    let challenge_id = challenge["data"]["challenge_id"].as_str().unwrap();
+    let (_, enrollment) = call(
+        state,
+        "POST",
+        "/api/v1/auth/2fa/enroll",
+        Some(json!({"challenge_id": challenge_id})),
+        None,
+    )
+    .await;
+    let secret = enrollment["data"]["secret_base32"].as_str().unwrap();
+    let (_, confirmed) = call(
+        state,
+        "POST",
+        "/api/v1/auth/2fa/confirm",
+        Some(json!({"challenge_id": challenge_id, "code": totp_code(secret, email)})),
+        None,
+    )
+    .await;
+    confirmed["data"]["access_token"]
+        .as_str()
+        .unwrap()
+        .to_owned()
+}
+
+#[tokio::test]
+async fn password_login_only_returns_totp_challenge() {
+    let state = state_with_user(
+        "admin@example.com",
+        Role::Administrator,
+        vec![Permission::ManageUsers],
+    )
+    .await;
+    let (status, body) = call(
+        &state,
+        "POST",
+        "/api/v1/auth/login",
+        Some(json!({"email": "admin@example.com", "password": "test-password-123"})),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["data"]["requires_2fa"], true);
+    assert!(body["data"].get("access_token").is_none());
+}
+
+#[tokio::test]
+async fn invalid_credentials_do_not_disclose_accounts() {
+    let state = state_with_user(
+        "admin@example.com",
+        Role::Administrator,
+        vec![Permission::ManageUsers],
+    )
+    .await;
+    let (first_status, first) = call(
+        &state,
+        "POST",
+        "/api/v1/auth/login",
+        Some(json!({"email": "admin@example.com", "password": "wrong"})),
+        None,
+    )
+    .await;
+    let (second_status, second) = call(
+        &state,
+        "POST",
+        "/api/v1/auth/login",
+        Some(json!({"email": "unknown@example.com", "password": "wrong"})),
+        None,
+    )
+    .await;
+    assert_eq!(first_status, StatusCode::UNAUTHORIZED);
+    assert_eq!(second_status, StatusCode::UNAUTHORIZED);
+    assert_eq!(first["error"]["message"], second["error"]["message"]);
+}
+
+#[tokio::test]
+async fn administrator_without_permission_can_only_list_users() {
+    let state = state_with_user("admin@example.com", Role::Administrator, vec![]).await;
+    let access = full_enroll(&state, "admin@example.com").await;
+    let (list_status, list) = call(&state, "GET", "/api/v1/auth/users", None, Some(&access)).await;
+    assert_eq!(list_status, StatusCode::OK);
+    assert_eq!(list["data"].as_array().unwrap().len(), 1);
+
+    let (update_status, _) = call(
+        &state,
+        "PUT",
+        format!(
+            "/api/v1/auth/users/{}",
+            list["data"][0]["id"].as_str().unwrap()
+        )
+        .as_str(),
+        Some(json!({"role": "viewer"})),
+        Some(&access),
+    )
+    .await;
+    assert_eq!(update_status, StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
+async fn administrator_with_permission_can_create_and_disable_users() {
+    let state = state_with_user(
+        "owner@example.com",
+        Role::Administrator,
+        vec![Permission::ManageUsers],
+    )
+    .await;
+    let access = full_enroll(&state, "owner@example.com").await;
+    let (created_status, created) = call(
+        &state,
+        "POST",
+        "/api/v1/auth/users",
+        Some(json!({
+            "email": "member@example.com",
+            "password": "initial-password-123",
+            "role": "editor"
+        })),
+        Some(&access),
+    )
+    .await;
+    assert_eq!(created_status, StatusCode::CREATED);
+    let id = created["data"]["id"].as_str().unwrap();
+
+    let (disabled_status, disabled) = call(
+        &state,
+        "POST",
+        format!("/api/v1/auth/users/{id}/disable").as_str(),
+        None,
+        Some(&access),
+    )
+    .await;
+    assert_eq!(disabled_status, StatusCode::OK);
+    assert_eq!(disabled["data"]["disabled"], true);
+}
+
+#[tokio::test]
+async fn disabling_requires_permission_and_self_demotion_is_denied() {
+    let state = state_with_user("admin@example.com", Role::Administrator, vec![]).await;
+    let access = full_enroll(&state, "admin@example.com").await;
+    let (_, users) = call(&state, "GET", "/api/v1/auth/users", None, Some(&access)).await;
+    let own_id = users["data"][0]["id"].as_str().unwrap();
+
+    let (disable_status, _) = call(
+        &state,
+        "POST",
+        format!("/api/v1/auth/users/{own_id}/disable").as_str(),
+        None,
+        Some(&access),
+    )
+    .await;
+    assert_eq!(disable_status, StatusCode::FORBIDDEN);
+
+    let state = state_with_user(
+        "owner@example.com",
+        Role::Administrator,
+        vec![Permission::ManageUsers],
+    )
+    .await;
+    let access = full_enroll(&state, "owner@example.com").await;
+    let (_, users) = call(&state, "GET", "/api/v1/auth/users", None, Some(&access)).await;
+    let own_id = users["data"][0]["id"].as_str().unwrap();
+    let (role_status, _) = call(
+        &state,
+        "PUT",
+        format!("/api/v1/auth/users/{own_id}").as_str(),
+        Some(json!({"role": "viewer"})),
+        Some(&access),
+    )
+    .await;
+    assert_eq!(role_status, StatusCode::CONFLICT);
+}
+
+#[tokio::test]
+async fn recovery_code_is_single_use() {
+    let state = state_with_user(
+        "owner@example.com",
+        Role::Administrator,
+        vec![Permission::ManageUsers],
+    )
+    .await;
+    let (_, challenge) = call(
+        &state,
+        "POST",
+        "/api/v1/auth/login",
+        Some(json!({"email": "owner@example.com", "password": "test-password-123"})),
+        None,
+    )
+    .await;
+    let challenge_id = challenge["data"]["challenge_id"].as_str().unwrap();
+    let (_, enrollment) = call(
+        &state,
+        "POST",
+        "/api/v1/auth/2fa/enroll",
+        Some(json!({"challenge_id": challenge_id})),
+        None,
+    )
+    .await;
+    let secret = enrollment["data"]["secret_base32"].as_str().unwrap();
+    let (_, confirmed) = call(
+        &state,
+        "POST",
+        "/api/v1/auth/2fa/confirm",
+        Some(json!({
+            "challenge_id": challenge_id,
+            "code": totp_code(secret, "owner@example.com")
+        })),
+        None,
+    )
+    .await;
+    let recovery_code = confirmed["data"]["recovery_codes"][0].as_str().unwrap();
+
+    let (_, next_challenge) = call(
+        &state,
+        "POST",
+        "/api/v1/auth/login",
+        Some(json!({"email": "owner@example.com", "password": "test-password-123"})),
+        None,
+    )
+    .await;
+    let next_challenge_id = next_challenge["data"]["challenge_id"].as_str().unwrap();
+    let (first_status, _) = call(
+        &state,
+        "POST",
+        "/api/v1/auth/2fa/recovery",
+        Some(json!({"challenge_id": next_challenge_id, "code": recovery_code})),
+        None,
+    )
+    .await;
+    assert_eq!(first_status, StatusCode::OK);
+
+    let (_, final_challenge) = call(
+        &state,
+        "POST",
+        "/api/v1/auth/login",
+        Some(json!({"email": "owner@example.com", "password": "test-password-123"})),
+        None,
+    )
+    .await;
+    let final_challenge_id = final_challenge["data"]["challenge_id"].as_str().unwrap();
+    let (reuse_status, _) = call(
+        &state,
+        "POST",
+        "/api/v1/auth/2fa/recovery",
+        Some(json!({"challenge_id": final_challenge_id, "code": recovery_code})),
+        None,
+    )
+    .await;
+    assert_eq!(reuse_status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn permissions_apply_to_existing_sessions_and_are_cleared_on_demotion() {
+    let state = state_with_user(
+        "owner@example.com",
+        Role::Administrator,
+        vec![Permission::ManageUsers],
+    )
+    .await;
+    let member_id = suzume_api::repo::seed_dev_user(
+        state.repo.as_ref(),
+        "member@example.com",
+        "test-password-123",
+        Role::Administrator,
+        vec![],
+    )
+    .await
+    .unwrap();
+    let owner_token = full_enroll(&state, "owner@example.com").await;
+    let member_token = full_enroll(&state, "member@example.com").await;
+    let member_url = format!("/api/v1/auth/users/{member_id}");
+    let create_url = "/api/v1/auth/users";
+
+    let (status, member) = call(
+        &state,
+        "PUT",
+        &member_url,
+        Some(json!({"permissions": ["manage_users"]})),
+        Some(&owner_token),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(member["data"]["permissions"], json!(["manage_users"]));
+
+    let (status, _) = call(
+        &state,
+        "POST",
+        create_url,
+        Some(json!({
+            "email": "editor@example.com",
+            "password": "initial-password-123",
+            "role": "editor"
+        })),
+        Some(&member_token),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED);
+    let (status, _) = call(
+        &state,
+        "PUT",
+        &member_url,
+        Some(json!({"permissions": []})),
+        Some(&member_token),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+
+    let (status, member) = call(
+        &state,
+        "PUT",
+        &member_url,
+        Some(json!({"role": "viewer"})),
+        Some(&owner_token),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(member["data"]["permissions"], json!([]));
+    let (status, _) = call(&state, "GET", create_url, None, Some(&member_token)).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+}

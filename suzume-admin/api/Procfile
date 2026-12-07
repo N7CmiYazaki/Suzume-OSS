@@ -1,2 +1,0 @@
-web: ./target/release/suzume-admin-api
-release: ./target/release/suzume-admin-api migrate

@@ -1,1 +1,0 @@
-{"$schema":"https://unpkg.com/wrangler@latest/config-schema.json","compatibility_date":"2026-11-02","main":"src/index.ts","name":"kotobuki-notion-sync","triggers":{"crons":["*/5 * * * *"]},"vars":{"BFF_BASE":"https://api.mgtc.jp","NOTION_DATABASE_ID":"42684cf4-5a71-8183-8dfc-d8bae11b403c"}}

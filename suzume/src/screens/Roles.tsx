@@ -1,0 +1,41 @@
+import { Check, Minus, ShieldCheck } from "lucide-react";
+import { ROLE_DESCRIPTION, ROLE_LABEL, ROLES } from "../types";
+
+const permissions = [
+  { label: "自分のプロフィール / パスワード", values: [true, true, true] },
+  { label: "ユーザー一覧", values: [true, false, false] },
+];
+
+export function RolesScreen() {
+  return (
+    <div className="screen">
+      <div className="page-head">
+        <div><p className="eyebrow">Access / Roles</p><h1>ロールと権限</h1>
+          <p className="page-desc">UIだけでなくAPIでも同じ権限ポリシーを強制します。</p>
+        </div>
+      </div>
+      <div className="role-card-grid">
+        {ROLES.map((role) => (
+          <article className="role-card" key={role}>
+            <span className="role-icon"><ShieldCheck size={18} /></span>
+            <div><strong>{ROLE_LABEL[role]}</strong><code>{role}</code><p>{ROLE_DESCRIPTION[role]}</p></div>
+          </article>
+        ))}
+      </div>
+      <div className="collection role-matrix">
+        <table className="data-table">
+          <thead><tr><th>権限</th>{ROLES.map((role) => <th key={role}>{ROLE_LABEL[role]}</th>)}</tr></thead>
+          <tbody>{permissions.map((permission) => (
+            <tr key={permission.label}><td>{permission.label}</td>{permission.values.map((allowed, index) => (
+              <td key={ROLES[index]} className={allowed ? "permission-on" : "permission-off"}>
+                {allowed ? <Check size={16} /> : <Minus size={16} />}
+                <span className="sr-only">{allowed ? "許可" : "不可"}</span>
+              </td>
+            ))}</tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <p className="modal-note">ユーザーの作成・停止、ロールと追加権限の変更には「ユーザー管理」権限が必要です。Administrator に個別に付与できます。</p>
+    </div>
+  );
+}
