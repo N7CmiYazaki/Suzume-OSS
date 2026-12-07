@@ -54,7 +54,7 @@ Cloudflare を使う場合は、証明書の発行中は **DNS only** にしま�
 npm レジストリへの公開後は Node.js 22 以降で以下を実行できます。公開名には npm アカウントまたは組織の `@n7cmiyazaki` スコープが必要です。
 
 ```sh
-npm install @n7cmiyazaki/suzume
+npm install suzume-oss
 npx suzume
 ```
 
