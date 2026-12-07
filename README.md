@@ -51,7 +51,7 @@ Cloudflare を使う場合は、証明書の発行中は **DNS only** にしま�
 
 ## npm でデモをインストールする
 
-npm レジストリへの公開後は Node.js 22 以降で以下を実行できます。公開名には npm アカウントまたは組織の `@n7cmiyazaki` スコープが必要です。
+npm レジストリへの公開後は Node.js 22 以降で以下を実行できます。
 
 ```sh
 npm install @mgtc.jp/suzume
@@ -59,6 +59,27 @@ npx suzume
 ```
 
 ブラウザで `http://127.0.0.1:4173/` を開きます。公開前は、GitHub Actions の **Verify Suzume** が作る `suzume-npm` アーティファクトの `.tgz`、または `npm install git+https://github.com/N7CmiYazaki/Suzume-OSS.git` を使えます。
+
+### API の言語を選ぶ
+
+npm は入力待ちをせず、言語を指定しなければ従来どおりデモをインストールします。API プロジェクトは `npx suzume init` で新しいディレクトリに展開します。インストール時に選んだ言語がその環境での既定になります。
+
+```sh
+SUZUME_LANGUAGE=go npm install @mgtc.jp/suzume
+npx suzume init my-api
+```
+
+PowerShell ではインストール前に `$env:SUZUME_LANGUAGE = "go"` を実行します。インストール済みの場合や npm のライフサイクルスクリプトを無効にしている場合は、`npx suzume init my-api --language go` と直接指定できます。
+
+| 言語 | 指定値 | 展開される API |
+| --- | --- | --- |
+| Rust | `rust`（既定） | 現行 API のソース、DB マイグレーション、開発用設定 |
+| C++ | `cpp` または `c++` | C++17・CMake のテンプレート |
+| Go | `go` | Go 標準ライブラリのテンプレート |
+| JavaScript | `js` | Node.js のテンプレート |
+| TypeScript | `ts` | Node.js のテンプレート |
+
+C++・Go・JS/TS のテンプレートは、選んだ1言語で `/health` と `/ready` を提供します。認証・TOTP・ユーザー管理まで備えた管理コンソールの API には Rust を選んでください。ブラウザーのデモは共通で、`npx suzume` で起動します。コンパイラと各ランタイムが必要になるのは、生成した API を起動するときです。
 
 ### npm に公開する
 

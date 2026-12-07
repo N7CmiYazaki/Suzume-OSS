@@ -10,3 +10,5 @@ target/
 *.log
 
 **/api/openapi.json
+
+/.suzume-language

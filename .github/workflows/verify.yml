@@ -35,6 +35,10 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             suzume/package-lock.json
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.x'
+          cache: false
       - name: Build and pack the npm package
         id: package
         run: |
@@ -58,6 +62,10 @@ jobs:
           asset="$(sed -n 's/.*src="\.\/\(assets\/[^"]*\.js\)".*/\1/p' index.html)"
           test -n "$asset"
           curl --fail --silent --show-error "http://127.0.0.1:4173/$asset" -o /dev/null
+      - name: Verify language selection and API templates
+        env:
+          ARCHIVE: ${{ steps.package.outputs.archive }}
+        run: bash scripts/check-api-templates.sh "$PWD/$ARCHIVE"
       - uses: actions/upload-artifact@v4
         with:
           name: suzume-npm

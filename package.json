@@ -1,7 +1,7 @@
 {
   "name": "@mgtc.jp/suzume",
-  "version": "0.1.0",
-  "description": "Suzume management application foundation demo",
+  "version": "0.2.0",
+  "description": "Suzume management console demo and API starters",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -10,12 +10,22 @@
     "suzume": "./bin/suzume.mjs"
   },
   "files": [
-    "bin/suzume.mjs",
-    "dist"
+    "bin/*.mjs",
+    "dist",
+    "templates/api",
+    "suzume/api/Cargo.toml",
+    "suzume/api/Cargo.lock",
+    "suzume/api/.env.example",
+    "suzume/api/Procfile",
+    "suzume/api/README.md",
+    "suzume/api/src",
+    "suzume/api/migrations",
+    "suzume/api/tests"
   ],
   "scripts": {
     "build": "npm run build --prefix suzume -- --base=./ --outDir ../dist --emptyOutDir",
-    "prepare": "npm ci --prefix suzume && npm run build"
+    "prepare": "npm ci --prefix suzume && npm run build",
+    "postinstall": "node bin/install.mjs"
   },
   "dependencies": {
     "sirv": "^3.0.2"

@@ -2,26 +2,40 @@
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import sirv from "sirv";
+import { initApi } from "./init.mjs";
 
-const port = Number(process.env.PORT ?? 4173);
-if (!Number.isInteger(port) || port < 1 || port > 65535) {
-  console.error("PORT must be an integer between 1 and 65535.");
-  process.exit(1);
+const [command, ...args] = process.argv.slice(2);
+try {
+  if (command === "init") initApi(args);
+  else if (command === "--help" || command === "-h") {
+    console.log("Usage: suzume [serve] | suzume init [directory] [--language <cpp|go|rust|js|ts>]");
+  } else if ((!command || command === "serve") && !args.length) serveDemo();
+  else throw new Error("Unknown arguments. Run suzume --help.");
+} catch (error) {
+  console.error(`suzume: ${error.message}`);
+  process.exitCode = 1;
 }
 
-const assets = fileURLToPath(new URL("../dist/", import.meta.url));
-const serve = sirv(assets);
-const server = createServer((request, response) => {
-  serve(request, response, () => {
-    response.writeHead(404);
-    response.end("Not found");
-  });
-});
+function serveDemo() {
+  const port = Number(process.env.PORT ?? 4173);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error("PORT must be an integer between 1 and 65535.");
+  }
 
-server.on("error", (error) => {
-  console.error(error.message);
-  process.exitCode = 1;
-});
-server.listen(port, "127.0.0.1", () => {
-  console.log(`Suzume is available at http://127.0.0.1:${port}/`);
-});
+  const assets = fileURLToPath(new URL("../dist/", import.meta.url));
+  const serve = sirv(assets);
+  const server = createServer((request, response) => {
+    serve(request, response, () => {
+      response.writeHead(404);
+      response.end("Not found");
+    });
+  });
+
+  server.on("error", (error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
+  server.listen(port, "127.0.0.1", () => {
+    console.log(`Suzume is available at http://127.0.0.1:${port}/`);
+  });
+}

@@ -26,7 +26,7 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             suzume/package-lock.json
-      - name: Build and pack the demo
+      - name: Build and pack Suzume
         id: package
         env:
           VITE_API_MODE: 'false'
@@ -36,6 +36,11 @@ jobs:
           archive="$(npm pack --ignore-scripts --silent)"
           tar -tzf "$archive" > package-files.txt
           grep -Fx package/dist/index.html package-files.txt
+          grep -Fx package/suzume/api/src/auth.rs package-files.txt
+          grep -Fx package/templates/api/cpp/main.cpp package-files.txt
+          grep -Fx package/templates/api/go/main.go package-files.txt
+          grep -Fx package/templates/api/javascript/server.mjs package-files.txt
+          grep -Fx package/templates/api/typescript/server.mts package-files.txt
           printf 'archive=%s\n' "$archive" >> "$GITHUB_OUTPUT"
       - name: Publish to the public npm registry
         env:
@@ -56,3 +61,9 @@ jobs:
           npm install "$name@$version" --prefer-online
           test -f "node_modules/$name/dist/index.html"
           test -x node_modules/.bin/suzume
+          ./node_modules/.bin/suzume init rust-api
+          test -f rust-api/Cargo.toml
+          cd "$(mktemp -d)"
+          SUZUME_LANGUAGE=go npm install "$name@$version" --prefer-online
+          ./node_modules/.bin/suzume init
+          test -f suzume-api/go.mod
