@@ -46,19 +46,45 @@ jobs:
         env:
           ARCHIVE: ${{ steps.package.outputs.archive }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish "./$ARCHIVE" --access public --ignore-scripts
+        run: |
+          name="$(node -p 'require("./package.json").name')"
+          version="$(node -p 'require("./package.json").version')"
+          spec="$name@$version"
+          lookup_log="$(mktemp)"
+          if published="$(npm view "$spec" version --prefer-online --fetch-retries=0 2>"$lookup_log")"; then
+            test "$published" = "$version"
+            echo "$spec is already public. Verifying the existing release."
+            exit 0
+          fi
+          if ! grep -q 'code E404' "$lookup_log"; then
+            cat "$lookup_log" >&2
+            exit 1
+          fi
+          if publish_log="$(npm publish "./$ARCHIVE" --access public --ignore-scripts 2>&1)"; then
+            printf '%s\n' "$publish_log"
+          elif [[ "$publish_log" == *"You cannot publish over the previously published versions: $version."* ]]; then
+            echo "$spec is already registered. Waiting for the public release before verifying it."
+          else
+            printf '%s\n' "$publish_log" >&2
+            exit 1
+          fi
       - name: Verify installation from the registry
         run: |
           name="$(node -p 'require("./package.json").name')"
           version="$(node -p 'require("./package.json").version')"
           cd "$(mktemp -d)"
-          for attempt in {1..12}; do
-            if npm view "$name@$version" version --prefer-online >/dev/null 2>&1; then
+          installed=false
+          for attempt in {1..24}; do
+            if npm install "$name@$version" --prefer-online --fetch-retries=0; then
+              installed=true
               break
             fi
             sleep 5
           done
-          npm install "$name@$version" --prefer-online
+          if [[ "$installed" != true ]]; then
+            echo "::error::npm install could not retrieve $name@$version from the public registry."
+            exit 1
+          fi
           test -f "node_modules/$name/dist/index.html"
           test -x node_modules/.bin/suzume
           ./node_modules/.bin/suzume init rust-api
