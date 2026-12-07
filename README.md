@@ -33,16 +33,32 @@ PostgreSQL を使って両方を起動する場合は、アプリごとに専用
 
 Pages はブラウザ内で動くデモを公開します。開発用ログインは `admin@example.com` / `dev-only-password-123` です。Rust API は別のサーバーで実行できます。Pages の初回設定は GitHub の **Settings → Pages → Build and deployment → Source → GitHub Actions** です。
 
+## 独自ドメインを設定する
+
+`suzume.n7create.net` を GitHub Pages に接続するため、`n7create.net` の DNS に次のレコードを登録します。
+
+| 種類 | 名前 | 値 |
+| --- | --- | --- |
+| CNAME | `suzume` | `n7cmiyazaki.github.io` |
+
+Cloudflare を使う場合は、証明書の発行中は **DNS only** にします。[GitHub の Pages 設定](https://github.com/N7CmiYazaki/Suzume-OSS/settings/pages) の **Custom domain** に `suzume.n7create.net` を登録し、DNS の確認と証明書の発行が完了したら **Enforce HTTPS** を有効にします。公開後は `https://suzume.n7create.net/` が現行版、`https://suzume.n7create.net/legacy/` が旧版です。Pages の公開ワークフローは、公開先 URL を使って両方の応答を確認します。
+
 ## npm でデモをインストールする
 
-Node.js 22 以降で、任意の npm プロジェクトから実行します。
+npm レジストリへの公開後は Node.js 22 以降で以下を実行できます。
 
 ```sh
-npm install git+https://github.com/N7CmiYazaki/Suzume-OSS.git
+npm install suzume-oss
 npx suzume
 ```
 
-ブラウザで `http://127.0.0.1:4173/` を開きます。GitHub Actions の **Verify Suzume** が作る `suzume-npm` アーティファクトから取得した `.tgz` も `npm install ./suzume-oss-0.1.0.tgz` でインストールできます。
+ブラウザで `http://127.0.0.1:4173/` を開きます。公開前は、GitHub Actions の **Verify Suzume** が作る `suzume-npm` アーティファクトの `.tgz`、または `npm install git+https://github.com/N7CmiYazaki/Suzume-OSS.git` を使えます。
+
+### npm に公開する
+
+初回公開は、npm アカウントの準備後に実施できます。GitHub Actions を使用する場合は、公開権限と CI での公開に必要な 2FA バイパス設定を持つ npm の granular access token を発行し、リポジトリの **Settings → Secrets and variables → Actions** に `NPM_TOKEN` として登録します。**Actions → Publish Suzume to npm → Run workflow** を `main` で実行すると、公開後にパッケージをレジストリからインストールして確認します。手元の認証済み npm CLI を使う場合は、リポジトリのルートで `npm ci` と `npm publish --access public` を実行できます。
+
+初回公開後は、npm のパッケージ設定で GitHub Actions を Trusted Publisher に追加できます。リポジトリに `N7CmiYazaki/Suzume-OSS`、ワークフローに `publish-npm.yml` を指定し、登録後に `NPM_TOKEN` を削除すると OIDC で公開します。次の公開前にはルートの `package.json` と `package-lock.json` のバージョンを更新してください。
 
 ## API の起動確認
 

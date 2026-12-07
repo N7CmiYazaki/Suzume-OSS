@@ -19,5 +19,13 @@
   },
   "dependencies": {
     "sirv": "^3.0.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/N7CmiYazaki/Suzume-OSS.git"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org",
+    "access": "public"
   }
 }

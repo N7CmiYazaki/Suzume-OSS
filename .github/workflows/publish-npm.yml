@@ -1,0 +1,58 @@
+name: Publish Suzume to npm
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            suzume/package-lock.json
+      - name: Build and pack the demo
+        id: package
+        env:
+          VITE_API_MODE: 'false'
+          VITE_API_URL: ''
+        run: |
+          npm ci
+          archive="$(npm pack --ignore-scripts --silent)"
+          tar -tzf "$archive" > package-files.txt
+          grep -Fx package/dist/index.html package-files.txt
+          printf 'archive=%s\n' "$archive" >> "$GITHUB_OUTPUT"
+      - name: Publish to the public npm registry
+        env:
+          ARCHIVE: ${{ steps.package.outputs.archive }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish "./$ARCHIVE" --access public --ignore-scripts
+      - name: Verify installation from the registry
+        run: |
+          name="$(node -p 'require("./package.json").name')"
+          version="$(node -p 'require("./package.json").version')"
+          cd "$(mktemp -d)"
+          for attempt in {1..12}; do
+            if npm view "$name@$version" version --prefer-online >/dev/null 2>&1; then
+              break
+            fi
+            sleep 5
+          done
+          npm install "$name@$version" --prefer-online
+          test -f "node_modules/$name/dist/index.html"
+          test -x node_modules/.bin/suzume
