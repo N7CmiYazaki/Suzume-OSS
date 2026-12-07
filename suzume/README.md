@@ -25,9 +25,8 @@ Administrator はユーザー一覧を参照できます。「ユーザー管理
 ### 1. API
 
 ```sh
+../setup-local-env.sh
 cd api
-cp .env.example .env
-# .env の JWT_SIGNING_KEY と TOTP_ENCRYPTION_KEY を32バイト以上に設定
 cargo run
 ```
 

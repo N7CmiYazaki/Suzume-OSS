@@ -16,8 +16,7 @@ Suzumeの認証・ユーザー・権限管理APIです。
 ## ローカル実行
 
 ```sh
-cp .env.example .env
-# JWT_SIGNING_KEY と TOTP_ENCRYPTION_KEY を設定
+../../setup-local-env.sh
 cargo run
 ```
 
