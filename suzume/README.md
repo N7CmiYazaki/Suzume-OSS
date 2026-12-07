@@ -70,4 +70,4 @@ npm run gen:types
 
 ## 配色を変える
 
-共通の背景、文字、枠線、アクセントは `src/tokens.css` の CSS カスタムプロパティで指定します。白黒を基調とするライト・ダークの両テーマで、主要ボタンや選択状態には `--pc-accent`、`--pc-accent-text`、`--pc-accent-soft` を使います。
+共通の背景、文字、枠線、アクセントは `src/tokens.css` の CSS カスタムプロパティで指定します。ニュートラルを基調とするライト・ダークの両テーマで、主要ボタンや選択状態には `--pc-accent`、`--pc-accent-text`、`--pc-accent-soft` を使います。

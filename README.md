@@ -76,3 +76,7 @@ curl --fail http://127.0.0.1:8080/ready
 ```
 
 それぞれ `{"status":"ok"}` と `{"status":"ready"}` が返ります。開発環境で `DATABASE_URL` を設定していない場合はメモリに保存するため、API を停止するとデータが消えます。**Verify Suzume** は Actions 上で API を起動し、これらの応答と OpenAPI を `curl` で確認します。
+
+## アイコン
+
+管理コンソールでは [Solar Icons](https://iconify.design/icon-sets/solar/)（480 Design、[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）の Bold Duotone スタイルを使用しています。

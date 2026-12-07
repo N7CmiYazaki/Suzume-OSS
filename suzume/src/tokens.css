@@ -1,5 +1,5 @@
 /* Suzume shared design tokens. */
-@import url("https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&display=swap");
 
 :root {
   /* Surfaces and borders use a neutral grayscale. */
@@ -13,11 +13,11 @@
   --pc-hairline: #e0e0e0;
   --pc-hairline-strong: #b8b8b8;
 
-  /* Navy accent for primary actions, selection and focus. */
-  --pc-accent: #1d3052;
-  --pc-accent-hover: #14233f;
-  --pc-accent-text: #1d3052;
-  --pc-accent-soft: #edf1f7;
+  /* Indigo for primary actions, selection and focus. */
+  --pc-accent: #4f46e5;
+  --pc-accent-hover: #4338ca;
+  --pc-accent-text: #3730a3;
+  --pc-accent-soft: #eef2ff;
   --pc-on-accent: #ffffff;
 
   /* text — 100/70/50% */
@@ -28,15 +28,15 @@
   /* semantic */
   --pc-success: var(--pc-text);
   --pc-success-soft: var(--pc-surface-3);
-  --pc-warning: var(--pc-text-secondary);
-  --pc-warning-soft: var(--pc-surface-2);
+  --pc-warning: #854d0e;
+  --pc-warning-soft: #fef3c7;
   --pc-danger: var(--pc-text);
   --pc-danger-soft: var(--pc-surface-3);
   --pc-info: var(--pc-accent-text);
   --pc-info-soft: var(--pc-accent-soft);
 
   /* chart / category — 6-8 hues (和の顔料) */
-  --pc-hue-1: #1d3052; /* 藍 */
+  --pc-hue-1: #4f46e5; /* 藍 */
   --pc-hue-2: #c0392b; /* 朱 */
   --pc-hue-3: #6b8f3e; /* 抹茶 */
   --pc-hue-4: #c99a2e; /* 金茶 */
@@ -56,8 +56,8 @@
   --pc-sp-8: 120px;
 
   /* Corner radii shared by controls and surfaces. */
-  --pc-r-sm: 8px;
-  --pc-r-md: 10px;
+  --pc-r-sm: 6px;
+  --pc-r-md: 8px;
   --pc-r-pill: 999px;
 
   /* motion */
@@ -65,7 +65,7 @@
   --pc-dur: 200ms;
 
   /* type — display/body分離・和文はNoto Sans JPを明示フォールバック */
-  --pc-display: "Inter Tight", "Noto Sans JP", sans-serif;
+  --pc-display: "Noto Sans JP", "Inter", sans-serif;
   --pc-body: "Inter", "Noto Sans JP", sans-serif;
   --pc-mono: "IBM Plex Mono", "Noto Sans JP", monospace;
 
@@ -98,18 +98,18 @@ html[data-theme="dark"], [data-reader-theme="dark"] {
   --pc-scrim: rgba(0, 0, 0, 0.6);
   --pc-hairline: #353535;
   --pc-hairline-strong: #575757;
-  --pc-accent: #a6b9dc;
-  --pc-accent-hover: #bfceea;
-  --pc-accent-text: #b4c6e6;
-  --pc-accent-soft: #232e41;
+  --pc-accent: #a5b4fc;
+  --pc-accent-hover: #c7d2fe;
+  --pc-accent-text: #c7d2fe;
+  --pc-accent-soft: #28254a;
   --pc-on-accent: #111111;
   --pc-text: #ededed;
   --pc-text-secondary: #b6b6b6;
   --pc-text-tertiary: #a2a2a2;
   --pc-success: var(--pc-text);
   --pc-success-soft: var(--pc-surface-3);
-  --pc-warning: var(--pc-text-secondary);
-  --pc-warning-soft: var(--pc-surface-2);
+  --pc-warning: #fcd34d;
+  --pc-warning-soft: #3a2d14;
   --pc-danger: var(--pc-text);
   --pc-danger-soft: var(--pc-surface-3);
   --pc-info: var(--pc-accent-text);

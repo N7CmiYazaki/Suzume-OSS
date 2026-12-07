@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
-import { X } from "lucide-react";
+import { SolarIcon } from "./SolarIcon";
 import { useStore } from "../store";
 
 export function Avatar({ email, size = 30 }: { email: string; size?: number }) {
@@ -37,7 +37,7 @@ export function Modal({ title, onClose, children, footer }: {
       <div className="modal" ref={ref} role="dialog" aria-modal="true" aria-label={title}>
         <header className="modal-head">
           <h2>{title}</h2>
-          <button className="icon-btn" onClick={onClose} aria-label="閉じる"><X size={17} /></button>
+          <button className="icon-btn" onClick={onClose} aria-label="閉じる"><SolarIcon name="x" size={17} /></button>
         </header>
         <div className="modal-body">{children}</div>
         {footer && <footer className="modal-foot">{footer}</footer>}
@@ -55,7 +55,7 @@ export function Flashbar() {
         <div className={`flash flash-${flash.kind}`} key={flash.id}>
           <span>{flash.text}</span>
           <button className="icon-btn sm" onClick={() => store.dismissFlash(flash.id)} aria-label="閉じる">
-            <X size={14} />
+            <SolarIcon name="x" size={14} />
           </button>
         </div>
       ))}

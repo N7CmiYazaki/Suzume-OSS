@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
-import { ChevronRight, LogOut, PanelLeft, PanelLeftClose, Moon, ShieldCheck, Sun, Users, LayoutDashboard, X } from "lucide-react";
+import { SolarIcon } from "./components/SolarIcon";
 import { api } from "./api/client";
 import { Avatar, Flashbar } from "./components/ui";
 import { LoginScreen } from "./screens/Login";
@@ -18,15 +18,15 @@ export interface ConsoleScreen {
 }
 
 const coreScreens: readonly ConsoleScreen[] = [
-  { id: "overview", label: "概要", icon: <LayoutDashboard size={16} />, Component: Overview },
+  { id: "overview", label: "概要", icon: <SolarIcon name="layoutDashboard" size={16} />, Component: Overview },
   {
     id: "users",
     label: "ユーザー",
-    icon: <Users size={16} />,
+    icon: <SolarIcon name="users" size={16} />,
     Component: UsersScreen,
     isVisible: (auth) => auth.role === "administrator",
   },
-  { id: "roles", label: "ロールと権限", icon: <ShieldCheck size={16} />, Component: RolesScreen },
+  { id: "roles", label: "ロールと権限", icon: <SolarIcon name="shieldCheck" size={16} />, Component: RolesScreen },
 ];
 
 function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
@@ -93,7 +93,7 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
             onClick={() => {
               setMobileNav(false);
               document.getElementById("nav-toggle")?.focus();
-            }}><X size={18} /></button>
+            }}><SolarIcon name="x" size={18} /></button>
         </div>
         <nav aria-label="管理ナビゲーション">
           <div className="nav-group">
@@ -112,7 +112,7 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
             <Avatar email={auth.email} size={34} />
             <div><strong title={auth.email}>{auth.email}</strong><em>{ROLE_LABEL[auth.role]}</em></div>
           </div>
-          <button className="icon-btn" aria-label="ログアウト" title="ログアウト" onClick={logout}><LogOut size={17} /></button>
+          <button className="icon-btn" aria-label="ログアウト" title="ログアウト" onClick={logout}><SolarIcon name="logOut" size={17} /></button>
         </div>
       </aside>
 
@@ -128,19 +128,19 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
                 setMobileNav(false);
               }
             }}>
-            {(compact ? mobileNav : store.navDocked) ? <PanelLeftClose size={18} /> : <PanelLeft size={18} />}
+            {(compact ? mobileNav : store.navDocked) ? <SolarIcon name="panelLeftClose" size={18} /> : <SolarIcon name="panelLeft" size={18} />}
           </button>
           <nav className="breadcrumb" aria-label="パンくずリスト">
             <button onClick={() => navigate("overview")}>Suzume</button>
-            <ChevronRight size={14} aria-hidden="true" />
+            <SolarIcon name="chevronRight" size={14} />
             <span aria-current="page">{activeScreen.label}</span>
           </nav>
           <div className="topbar-space" />
           <button className="icon-btn" aria-label="テーマを切り替え" title="テーマを切り替え"
             onClick={() => store.setTheme(store.theme === "light" ? "dark" : "light")}>
-            {store.theme === "light" ? <Moon size={17} /> : <Sun size={17} />}
+            {store.theme === "light" ? <SolarIcon name="moon" size={17} /> : <SolarIcon name="sun" size={17} />}
           </button>
-          <button className="icon-btn topbar-logout" aria-label="ログアウト" title="ログアウト" onClick={logout}><LogOut size={17} /></button>
+          <button className="icon-btn topbar-logout" aria-label="ログアウト" title="ログアウト" onClick={logout}><SolarIcon name="logOut" size={17} /></button>
         </header>
         <main className="console-main" id="main-content" tabIndex={-1}>
           <Flashbar />

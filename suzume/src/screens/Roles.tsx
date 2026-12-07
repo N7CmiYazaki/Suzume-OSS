@@ -1,4 +1,4 @@
-import { Check, Minus, ShieldCheck } from "lucide-react";
+import { SolarIcon } from "../components/SolarIcon";
 import { ROLE_DESCRIPTION, ROLE_LABEL, ROLES } from "../types";
 
 const permissions = [
@@ -17,7 +17,7 @@ export function RolesScreen() {
       <div className="role-card-grid">
         {ROLES.map((role) => (
           <article className="role-card" key={role}>
-            <span className="role-icon"><ShieldCheck size={18} /></span>
+            <span className="role-icon"><SolarIcon name="shieldCheck" size={18} /></span>
             <div><strong>{ROLE_LABEL[role]}</strong><code>{role}</code><p>{ROLE_DESCRIPTION[role]}</p></div>
           </article>
         ))}
@@ -28,7 +28,7 @@ export function RolesScreen() {
           <tbody>{permissions.map((permission) => (
             <tr key={permission.label}><td>{permission.label}</td>{permission.values.map((allowed, index) => (
               <td key={ROLES[index]} className={allowed ? "permission-on" : "permission-off"}>
-                {allowed ? <Check size={16} /> : <Minus size={16} />}
+                {allowed ? <SolarIcon name="check" size={16} /> : <SolarIcon name="minus" size={16} />}
                 <span className="sr-only">{allowed ? "許可" : "不可"}</span>
               </td>
             ))}</tr>

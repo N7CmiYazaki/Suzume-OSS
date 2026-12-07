@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ClipboardList } from "lucide-react";
+import { SolarIcon } from "../components/SolarIcon";
 import type { ConsoleScreen } from "../App";
 import { Field } from "../components/ui";
 import { useStore } from "../store";
@@ -84,7 +84,7 @@ function TaskList({ email }: { email: string }) {
 export const plannerScreen: ConsoleScreen = {
   id: "planner",
   label: "Planner サンプル",
-  icon: <ClipboardList size={16} />,
+  icon: <SolarIcon name="clipboardList" size={16} />,
   Component: Planner,
   isVisible: (auth) => auth.mode === "demo",
 };
