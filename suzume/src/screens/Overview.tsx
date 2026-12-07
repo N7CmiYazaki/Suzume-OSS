@@ -1,37 +1,54 @@
-import { KeyRound, ShieldCheck, Users, Workflow } from "lucide-react";
-import { apiConfigured } from "../api/client";
+import { ArrowUpRight, KeyRound, ShieldCheck, Users } from "lucide-react";
 import { useStore } from "../store";
-import { ROLE_LABEL } from "../types";
+import { ROLE_LABEL, ROLES } from "../types";
 
 export function Overview() {
-  const store = useStore();
-  const active = store.users.filter((user) => user.status === "active").length;
-  const disabled = store.users.length - active;
+  const { auth, canAdmin, navigate, users } = useStore();
+  if (!auth) return null;
+
+  const demo = auth.mode === "demo";
+  const activeUsers = users.filter((user) => user.status === "active").length;
+  const enrolledUsers = users.filter((user) => user.totpEnabled).length;
+
   return (
-    <div className="screen">
-      <div className="page-head">
-        <div><p className="eyebrow">Foundation / Overview</p><h1>管理基盤</h1>
-          <p className="page-desc">認証、TOTP、ユーザー、ロールを他のアプリへ組み込むための共通コンソールです。</p>
+    <div className="screen overview-screen">
+      <header className="overview-header">
+        <div>
+          <div className="connection-badge"><i aria-hidden="true" />{demo ? "デモモード" : "API モード"}</div>
+          <h1>管理ダッシュボード</h1>
+          <p>ユーザーとアクセス権限を管理します。</p>
         </div>
-        <span className={`connection-badge ${apiConfigured() ? "online" : ""}`}>
-          <i />{apiConfigured() ? "API mode" : "Demo mode"}
-        </span>
-      </div>
+        <span className="overview-mark" aria-hidden="true">雀</span>
+      </header>
 
-      <div className="metric-grid">
-        <article className="metric-card"><Users size={19} /><span>ユーザー</span><strong>{store.users.length}</strong><em>有効 {active} / 無効 {disabled}</em></article>
-        <article className="metric-card"><ShieldCheck size={19} /><span>ロール</span><strong>4</strong><em>サーバー/APIとUIで共通</em></article>
-        <article className="metric-card"><KeyRound size={19} /><span>TOTP</span><strong>{store.users.filter((u) => u.totpEnabled).length}</strong><em>二段階認証登録済み</em></article>
-        <article className="metric-card"><Workflow size={19} /><span>現在の権限</span><strong className="role-metric">{ROLE_LABEL[store.auth!.role]}</strong><em>{store.auth!.email}</em></article>
-      </div>
-
-      <section className="panel intro-panel">
-        <div><h2>組み込み済みの基盤機能</h2><p>ブラウザUI、API、OpenAPI、永続化マイグレーションを一つの独立アプリとして保持しています。</p></div>
-        <div className="feature-list">
-          <span>Argon2id パスワード</span><span>TOTP + リカバリーコード</span>
-          <span>JWT + Refresh rotation</span><span>ロールベース認可</span>
-          <span>ユーザー停止 / セッション失効</span><span>OpenAPI / Swagger UI</span>
+      <section className="overview-section" aria-labelledby="management-title">
+        <h2 id="management-title">管理メニュー</h2>
+        <div className="management-grid">
+          {canAdmin && (
+            <button className="management-card" onClick={() => navigate("users")}>
+              <span className="management-icon"><Users size={20} /></span>
+              <span><strong>ユーザー</strong><small>アカウント、利用状態、二段階認証</small></span>
+              <ArrowUpRight className="management-arrow" size={18} aria-hidden="true" />
+            </button>
+          )}
+          <button className="management-card" onClick={() => navigate("roles")}>
+            <span className="management-icon"><ShieldCheck size={20} /></span>
+            <span><strong>ロールと権限</strong><small>各ロールで利用できる操作</small></span>
+            <ArrowUpRight className="management-arrow" size={18} aria-hidden="true" />
+          </button>
         </div>
+      </section>
+
+      <section className="overview-section" aria-labelledby="summary-title">
+        <h2 id="summary-title">概要</h2>
+        <dl className="summary-grid">
+          {demo && canAdmin && <>
+            <div><dt><Users size={16} />有効なユーザー</dt><dd>{activeUsers}<small>全 {users.length} 件</small></dd></div>
+            <div><dt><KeyRound size={16} />TOTP 登録済み</dt><dd>{enrolledUsers}<small>全 {users.length} 件</small></dd></div>
+          </>}
+          <div><dt><ShieldCheck size={16} />ロール</dt><dd>{ROLES.length}<small>種類</small></dd></div>
+          <div><dt>現在のロール</dt><dd className="summary-role">{ROLE_LABEL[auth.role]}</dd></div>
+        </dl>
       </section>
     </div>
   );

@@ -10,7 +10,7 @@ export function RolesScreen() {
   return (
     <div className="screen">
       <div className="page-head">
-        <div><p className="eyebrow">Access / Roles</p><h1>ロールと権限</h1>
+        <div><h1>ロールと権限</h1>
           <p className="page-desc">UIだけでなくAPIでも同じ権限ポリシーを強制します。</p>
         </div>
       </div>

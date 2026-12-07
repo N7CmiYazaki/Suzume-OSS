@@ -8,15 +8,15 @@
   border-bottom: 1px solid var(--pc-hairline);
   background: var(--pc-surface-2);
   color: var(--pc-text-tertiary);
-  font-size: 10.5px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 600;
   letter-spacing: .05em;
   text-transform: uppercase;
   white-space: nowrap;
 }
 .data-table tbody td {
   height: var(--pc-row-h);
-  padding: 7px 12px;
+  padding: 9px 12px;
   border-bottom: 1px solid var(--pc-hairline);
   color: var(--pc-text-secondary);
   font-size: 12px;
@@ -42,15 +42,16 @@
   place-items: center;
   padding: 24px;
   overflow-y: auto;
-  background: linear-gradient(160deg, var(--pc-surface-2), var(--pc-surface-3));
+  height: 100dvh;
+  background: radial-gradient(ellipse at 50% 0%, var(--pc-accent-soft), var(--pc-surface-2) 70%);
 }
 .login-card {
   width: min(440px, 100%);
-  padding: 28px;
+  padding: 32px;
   border: 1px solid var(--pc-hairline);
   border-radius: var(--pc-r-md);
   background: var(--pc-surface-1);
-  box-shadow: var(--pc-shadow-2);
+  box-shadow: var(--pc-shadow-1);
 }
 .login-brand { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
 .login-brand h1 { font-size: 22px; letter-spacing: -.03em; }

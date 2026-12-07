@@ -1,5 +1,5 @@
-import { useState, type ComponentType, type ReactNode } from "react";
-import { LogOut, Menu, Moon, ShieldCheck, Sun, Users, LayoutDashboard, LogIn } from "lucide-react";
+import { useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { ChevronRight, LogOut, PanelLeft, PanelLeftClose, Moon, ShieldCheck, Sun, Users, LayoutDashboard, X } from "lucide-react";
 import { api } from "./api/client";
 import { Avatar, Flashbar } from "./components/ui";
 import { LoginScreen } from "./screens/Login";
@@ -32,12 +32,41 @@ const coreScreens: readonly ConsoleScreen[] = [
 function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
   const store = useStore();
   const [mobileNav, setMobileNav] = useState(false);
+  const [compact, setCompact] = useState(() => window.matchMedia("(max-width: 900px)").matches);
+  useEffect(() => {
+    const breakpoint = window.matchMedia("(max-width: 900px)");
+    const resize = () => {
+      setCompact(breakpoint.matches);
+      setMobileNav(false);
+    };
+    breakpoint.addEventListener("change", resize);
+    return () => breakpoint.removeEventListener("change", resize);
+  }, []);
+  useEffect(() => {
+    if (mobileNav) document.getElementById("nav-dismiss")?.focus();
+  }, [mobileNav]);
   const auth = store.auth;
   if (!auth) return <LoginScreen />;
 
   const visibleScreens = screens.filter((screen) => screen.isVisible?.(auth) ?? true);
   const activeScreen = visibleScreens.find((screen) => screen.id === store.route) ?? coreScreens[0];
   const ActiveScreen = activeScreen.Component;
+  const managementScreens = visibleScreens.filter((screen) => coreScreens.includes(screen));
+  const extensionScreens = visibleScreens.filter((screen) => !coreScreens.includes(screen));
+
+  const navigate = (id: string) => {
+    store.navigate(id);
+    if (mobileNav) document.getElementById("main-content")?.focus();
+    setMobileNav(false);
+  };
+
+  const renderLinks = (items: readonly ConsoleScreen[]) => items.map((screen) => (
+    <button key={screen.id} className={`nav-link ${activeScreen.id === screen.id ? "active" : ""}`}
+      aria-current={activeScreen.id === screen.id ? "page" : undefined}
+      onClick={() => navigate(screen.id)}>
+      {screen.icon}<span>{screen.label}</span>
+    </button>
+  ));
 
   const logout = () => {
     if (store.auth?.mode === "api" && store.auth.refreshToken) {
@@ -47,52 +76,73 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
   };
 
   return (
-    <div className={`console ${store.navDocked ? "nav-docked" : "nav-flyout"}`}>
-      <header className="topbar">
-        <button className="icon-btn nav-toggle" aria-label="ナビゲーションを切り替え"
-          onClick={() => {
-            if (store.navDocked) {
-              store.setNavDocked(false);
-              setMobileNav(true);
-            } else {
-              setMobileNav((value) => !value);
-            }
-          }}>
-          <Menu size={18} />
-        </button>
-        <button className="brand" onClick={() => store.navigate("overview")}>
-          <span className="brand-mark">雀</span><strong>Suzume<span>.</span></strong>
-        </button>
-        <div className="topbar-space" />
-        <button className="icon-btn" aria-label="テーマを切り替え"
-          onClick={() => store.setTheme(store.theme === "light" ? "dark" : "light")}>
-          {store.theme === "light" ? <Moon size={17} /> : <Sun size={17} />}
-        </button>
-        <div className="account-summary"><Avatar email={auth.email} /><span><strong>{auth.email}</strong><em>{ROLE_LABEL[auth.role]}</em></span></div>
-        <button className="icon-btn" aria-label="ログアウト" onClick={logout}><LogOut size={17} /></button>
-      </header>
+    <div className={`console ${store.navDocked ? "nav-docked" : "nav-flyout"} ${mobileNav ? "nav-open" : ""}`}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && mobileNav) {
+          setMobileNav(false);
+          document.getElementById("nav-toggle")?.focus();
+        }
+      }}>
+      {mobileNav && <button className="nav-scrim" aria-label="ナビゲーションを閉じる" onClick={() => setMobileNav(false)} />}
+      <aside className="sidenav" id="console-navigation">
+        <div className="nav-header">
+          <button className="brand" onClick={() => navigate("overview")}>
+            <span className="brand-mark" aria-hidden="true">雀</span><strong>Suzume<span>.</span></strong>
+          </button>
+          <button className="icon-btn nav-dismiss" id="nav-dismiss" aria-label="ナビゲーションを閉じる"
+            onClick={() => {
+              setMobileNav(false);
+              document.getElementById("nav-toggle")?.focus();
+            }}><X size={18} /></button>
+        </div>
+        <nav aria-label="管理ナビゲーション">
+          <div className="nav-group">
+            <p className="nav-caption">管理</p>
+            {renderLinks(managementScreens)}
+          </div>
+          {extensionScreens.length > 0 && (
+            <div className="nav-group">
+              <p className="nav-caption">アプリケーション</p>
+              {renderLinks(extensionScreens)}
+            </div>
+          )}
+        </nav>
+        <div className="nav-foot">
+          <div className="account-summary">
+            <Avatar email={auth.email} size={34} />
+            <div><strong title={auth.email}>{auth.email}</strong><em>{ROLE_LABEL[auth.role]}</em></div>
+          </div>
+          <button className="icon-btn" aria-label="ログアウト" title="ログアウト" onClick={logout}><LogOut size={17} /></button>
+        </div>
+      </aside>
 
       <div className="console-body">
-        {(!store.navDocked && mobileNav) && <button className="nav-scrim" aria-label="ナビゲーションを閉じる" onClick={() => setMobileNav(false)} />}
-        <aside className={`sidenav ${store.navDocked ? "docked" : "flyout"} ${!store.navDocked && mobileNav ? "open" : ""}`}>
-          <nav aria-label="管理ナビゲーション">
-            <p className="nav-caption">Access foundation</p>
-            {visibleScreens.map((screen) => (
-              <button key={screen.id} className={`nav-link ${activeScreen.id === screen.id ? "active" : ""}`}
-                aria-current={activeScreen.id === screen.id ? "page" : undefined}
-                onClick={() => { store.navigate(screen.id); setMobileNav(false); }}>
-                {screen.icon}<span>{screen.label}</span>
-              </button>
-            ))}
+        <header className="topbar">
+          <button className="icon-btn nav-toggle" id="nav-toggle" aria-label="ナビゲーションを切り替え"
+            aria-expanded={compact ? mobileNav : store.navDocked} aria-controls="console-navigation"
+            onClick={() => {
+              if (compact) {
+                setMobileNav(!mobileNav);
+              } else {
+                store.setNavDocked(!store.navDocked);
+                setMobileNav(false);
+              }
+            }}>
+            {(compact ? mobileNav : store.navDocked) ? <PanelLeftClose size={18} /> : <PanelLeft size={18} />}
+          </button>
+          <nav className="breadcrumb" aria-label="パンくずリスト">
+            <button onClick={() => navigate("overview")}>Suzume</button>
+            <ChevronRight size={14} aria-hidden="true" />
+            <span aria-current="page">{activeScreen.label}</span>
           </nav>
-          <div className="nav-foot">
-            <LogIn size={14} /><span>Auth base v0.1</span>
-            <button className="text-btn" onClick={() => store.setNavDocked(!store.navDocked)}>
-              {store.navDocked ? "ナビをフローティング" : "ナビを固定"}
-            </button>
-          </div>
-        </aside>
-        <main className="console-main" id="main-content">
+          <div className="topbar-space" />
+          <button className="icon-btn" aria-label="テーマを切り替え" title="テーマを切り替え"
+            onClick={() => store.setTheme(store.theme === "light" ? "dark" : "light")}>
+            {store.theme === "light" ? <Moon size={17} /> : <Sun size={17} />}
+          </button>
+          <button className="icon-btn topbar-logout" aria-label="ログアウト" title="ログアウト" onClick={logout}><LogOut size={17} /></button>
+        </header>
+        <main className="console-main" id="main-content" tabIndex={-1}>
           <Flashbar />
           <ActiveScreen key={activeScreen.id} />
         </main>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { KeyRound, ShieldCheck, Trash2, UserPlus } from "lucide-react";
+import { KeyRound, Search, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import { api, apiConfigured, toUser } from "../api/client";
 import { Avatar, Field, Modal } from "../components/ui";
 import { useStore } from "../store";
@@ -16,6 +16,9 @@ export function UsersScreen() {
   const [newPassword, setNewPassword] = useState("");
   const [disableUser, setDisableUser] = useState<User | null>(null);
   const [busy, setBusy] = useState(false);
+  const [query, setQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
   const apiActive = apiConfigured() && store.auth?.mode === "api";
   const token = store.auth?.accessToken ?? "";
 
@@ -106,7 +109,7 @@ export function UsersScreen() {
     return (
       <div className="screen">
         <div className="page-head">
-          <div><p className="eyebrow">Access / Users</p><h1>ユーザー管理</h1>
+          <div><h1>ユーザー管理</h1>
             <p className="page-desc">ユーザー一覧は Administrator が参照できます。</p>
           </div>
         </div>
@@ -114,10 +117,16 @@ export function UsersScreen() {
     );
   }
 
+  const search = query.trim().toLowerCase();
+  const visibleUsers = store.users.filter((user) =>
+    (user.email.toLowerCase().includes(search) || user.id.toLowerCase().includes(search)) &&
+    (!roleFilter || user.role === roleFilter) &&
+    (!statusFilter || user.status === statusFilter));
+
   return (
     <div className="screen">
       <div className="page-head">
-        <div><p className="eyebrow">Access / Users</p><h1>ユーザー管理</h1>
+        <div><h1>ユーザー管理</h1>
           <p className="page-desc">アカウント、認証状態、ロールと有効/無効状態を管理します。</p>
         </div>
         <button className="btn primary" disabled={!store.canManageUsers}
@@ -127,38 +136,61 @@ export function UsersScreen() {
       </div>
 
       <div className="collection">
-        <table className="data-table">
-          <thead><tr><th>ユーザー</th><th>ロール</th><th>追加権限</th><th>TOTP</th><th>状態</th><th className="actions-col">操作</th></tr></thead>
-          <tbody>{store.users.map((user) => (
-            <tr key={user.id}>
-              <td><span className="user-cell"><Avatar email={user.email} /><span><strong>{user.email}</strong><em>{user.id}</em></span></span></td>
-              <td><select value={user.role} disabled={busy || !store.canManageUsers || user.email === store.auth?.email}
-                aria-label={`${user.email} のロール`} onChange={(event) => void changeRole(user, event.target.value as Role)}>
-                  {ROLES.map((role) => <option value={role} key={role}>{role} — {ROLE_LABEL[role]}</option>)}
-                </select></td>
-              <td>{user.role === "administrator" ? permissions.map((permission) => (
-                <label key={permission}>
-                  <input type="checkbox" checked={user.permissions.includes(permission)}
-                    aria-label={`${user.email} の${PERMISSION_LABEL[permission]}権限`}
-                    disabled={busy || !store.canManageUsers || user.email === store.auth?.email}
-                    onChange={(event) => void changePermission(user, permission, event.target.checked)} />
-                  {PERMISSION_LABEL[permission]}
-                </label>
-              )) : "—"}</td>
-              <td><span className={`chip ${user.totpEnabled ? "ok" : "warning"}`}>{user.totpEnabled ? "登録済み" : "未登録"}</span></td>
-              <td><span className={`chip ${user.status === "active" ? "ok" : "danger-chip"}`}>{user.status === "active" ? "有効" : "無効"}</span></td>
-              <td className="actions-col">
-                <div className="row-btns">
-                  {!apiActive && <button className="icon-btn" title="パスワードを再設定" disabled={!store.canManageUsers}
-                    onClick={() => { setResetUser(user); setNewPassword(""); }}><KeyRound size={15} /></button>}
-                  <button className="icon-btn danger" title="ユーザーを無効化"
-                    disabled={!store.canManageUsers || user.email === store.auth?.email || user.status === "disabled"}
-                    onClick={() => setDisableUser(user)}><Trash2 size={15} /></button>
-                </div>
-              </td>
-            </tr>
-          ))}</tbody>
-        </table>
+        <div className="collection-toolbar">
+          <label className="collection-search">
+            <Search size={17} aria-hidden="true" />
+            <input type="search" aria-label="ユーザーを検索" placeholder="メールアドレスまたは ID"
+              value={query} onChange={(event) => setQuery(event.target.value)} />
+          </label>
+          <select aria-label="ロールで絞り込む" value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)}>
+            <option value="">すべてのロール</option>
+            {ROLES.map((role) => <option key={role} value={role}>{ROLE_LABEL[role]}</option>)}
+          </select>
+          <select aria-label="状態で絞り込む" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+            <option value="">すべての状態</option>
+            <option value="active">有効</option>
+            <option value="disabled">無効</option>
+          </select>
+        </div>
+        <div className="table-scroll" tabIndex={0} role="region" aria-label="ユーザー一覧">
+          <table className="data-table users-table">
+            <thead><tr><th>ユーザー</th><th>ロール</th><th>追加権限</th><th>TOTP</th><th>状態</th><th className="actions-col">操作</th></tr></thead>
+            <tbody>
+              {visibleUsers.length === 0 && <tr><td className="table-empty" colSpan={6}>
+                {search || roleFilter || statusFilter ? "条件に一致するユーザーがいません。" : "表示できるユーザーがいません。"}
+              </td></tr>}
+              {visibleUsers.map((user) => (
+              <tr key={user.id}>
+                <td><span className="user-cell"><Avatar email={user.email} /><span><strong>{user.email}</strong><em>{user.id}</em></span></span></td>
+                <td><select value={user.role} disabled={busy || !store.canManageUsers || user.email === store.auth?.email}
+                  aria-label={`${user.email} のロール`} onChange={(event) => void changeRole(user, event.target.value as Role)}>
+                    {ROLES.map((role) => <option value={role} key={role}>{role} — {ROLE_LABEL[role]}</option>)}
+                  </select></td>
+                <td>{user.role === "administrator" ? permissions.map((permission) => (
+                  <label key={permission}>
+                    <input type="checkbox" checked={user.permissions.includes(permission)}
+                      aria-label={`${user.email} の${PERMISSION_LABEL[permission]}権限`}
+                      disabled={busy || !store.canManageUsers || user.email === store.auth?.email}
+                      onChange={(event) => void changePermission(user, permission, event.target.checked)} />
+                    {PERMISSION_LABEL[permission]}
+                  </label>
+                )) : "—"}</td>
+                <td><span className={`chip ${user.totpEnabled ? "ok" : "warning"}`}>{user.totpEnabled ? "登録済み" : "未登録"}</span></td>
+                <td><span className={`chip ${user.status === "active" ? "ok" : "danger-chip"}`}>{user.status === "active" ? "有効" : "無効"}</span></td>
+                <td className="actions-col">
+                  <div className="row-btns">
+                    {!apiActive && <button className="icon-btn" title="パスワードを再設定" disabled={!store.canManageUsers}
+                      onClick={() => { setResetUser(user); setNewPassword(""); }}><KeyRound size={15} /></button>}
+                    <button className="icon-btn danger" title="ユーザーを無効化"
+                      disabled={!store.canManageUsers || user.email === store.auth?.email || user.status === "disabled"}
+                      onClick={() => setDisableUser(user)}><Trash2 size={15} /></button>
+                  </div>
+                </td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+        <div className="collection-footer" role="status">{visibleUsers.length} 件 / 全 {store.users.length} 件</div>
       </div>
 
       {!store.canManageUsers && <p className="modal-note">ユーザーの作成・ロール変更・停止には「ユーザー管理」権限が必要です。</p>}
