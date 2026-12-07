@@ -9,7 +9,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   process.exit(1);
 }
 
-const assets = fileURLToPath(new URL("../suzume/dist/", import.meta.url));
+const assets = fileURLToPath(new URL("../dist/", import.meta.url));
 const serve = sirv(assets);
 const server = createServer((request, response) => {
   serve(request, response, () => {

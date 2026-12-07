@@ -3,12 +3,21 @@
   "version": "0.1.0",
   "description": "Suzume authentication and user management demo console",
   "type": "module",
-  "engines": { "node": ">=22" },
-  "bin": { "suzume": "./bin/suzume.mjs" },
-  "files": ["bin/suzume.mjs", "suzume/dist"],
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "suzume": "./bin/suzume.mjs"
+  },
+  "files": [
+    "bin/suzume.mjs",
+    "dist"
+  ],
   "scripts": {
-    "build": "npm run build --prefix suzume -- --base=./",
+    "build": "npm run build --prefix suzume -- --base=./ --outDir ../dist --emptyOutDir",
     "prepare": "npm ci --prefix suzume && npm run build"
   },
-  "dependencies": { "sirv": "^3.0.2" }
+  "dependencies": {
+    "sirv": "^3.0.2"
+  }
 }
