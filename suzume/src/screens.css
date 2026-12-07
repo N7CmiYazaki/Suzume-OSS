@@ -43,7 +43,7 @@
   padding: 24px;
   overflow-y: auto;
   height: 100dvh;
-  background: radial-gradient(ellipse at 50% 0%, var(--pc-accent-soft), var(--pc-surface-2) 70%);
+  background: var(--pc-surface-2);
 }
 .login-card {
   width: min(440px, 100%);

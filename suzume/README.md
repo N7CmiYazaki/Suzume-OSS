@@ -67,3 +67,7 @@ npm run gen:types
 `isVisible` にログイン情報を受け取る関数を設定すると、対象者に限って画面が表示されます。業務 API はサーバー側でセッションと対象データへのアクセス権を確認してください。共通フォームは `src/components/ui.tsx`、API クライアントは `src/api/client.ts`、OpenAPI から生成した型は `src/generated/api-types.ts` にあります。
 
 `src/examples/planner.tsx` は、共通フォームとシェルを使う追加画面の例です。`suzume/` で `VITE_PLANNER_EXAMPLE=true npm run dev` を実行するとデモモードで試せます。タスクはタブのセッション内に保存します。
+
+## 配色を変える
+
+共通の背景、文字、枠線、アクセントは `src/tokens.css` の CSS カスタムプロパティで指定します。白黒を基調とするライト・ダークの両テーマで、主要ボタンや選択状態には `--pc-accent`、`--pc-accent-text`、`--pc-accent-soft` を使います。

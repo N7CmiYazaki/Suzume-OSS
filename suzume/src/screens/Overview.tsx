@@ -13,12 +13,9 @@ export function Overview() {
   return (
     <div className="screen overview-screen">
       <header className="overview-header">
-        <div>
-          <div className="connection-badge"><i aria-hidden="true" />{demo ? "デモモード" : "API モード"}</div>
-          <h1>管理ダッシュボード</h1>
-          <p>ユーザーとアクセス権限を管理します。</p>
-        </div>
-        <span className="overview-mark" aria-hidden="true">雀</span>
+        <div className="connection-badge"><i aria-hidden="true" />{demo ? "デモモード" : "API モード"}</div>
+        <h1>管理ダッシュボード</h1>
+        <p>ユーザーとアクセス権限を管理します。</p>
       </header>
 
       <section className="overview-section" aria-labelledby="management-title">
