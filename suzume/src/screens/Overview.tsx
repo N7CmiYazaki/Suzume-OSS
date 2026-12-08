@@ -1,7 +1,7 @@
 import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { api, toUser } from "../api/client";
 import { InviteUserButton } from "../components/InviteUserButton";
-import { InfoBar } from "../components/ui";
+import { InfoBar, StatusBadge } from "../components/ui";
 import { FluentIcon } from "../components/FluentIcon";
 import { useStore } from "../store";
 import { ROLE_LABEL, ROLES } from "../types";
@@ -20,12 +20,12 @@ function MetricCard({ label, icon, children }: { label: string; icon: IconName; 
   );
 }
 
-function SecurityCheck({ icon, tone, title, children, link, href }: {
-  icon: IconName; tone: string; title: string; children: ReactNode; link: string; href: string;
+function SecurityCheck({ icon, title, children, link, href }: {
+  icon: IconName; title: string; children: ReactNode; link: string; href: string;
 }) {
   return (
     <li className="security-check">
-      <span className={`check-icon ${tone}`}><FluentIcon name={icon} /></span>
+      <span className="check-icon"><FluentIcon name={icon} /></span>
       <div><h3>{title}</h3><p>{children}</p>
         <a className="check-link" href={href}>{link}<FluentIcon name="arrowRight" /></a>
       </div>
@@ -77,9 +77,7 @@ export function Overview() {
     <div className="screen overview-screen">
       <header className="page-head overview-header">
         <div className="overview-heading"><h1>管理ダッシュボード</h1>
-          <span className={`status-pill mode-badge ${demo ? "caution" : "positive"}`}>
-            <FluentIcon name={demo ? "info" : "check"} />{demo ? "デモモード" : "API モード"}
-          </span>
+          <StatusBadge>{demo ? "デモモード" : "API モード"}</StatusBadge>
         </div>
         <InviteUserButton disabled={Boolean(apiToken) && !ready && !failed} />
       </header>
@@ -110,16 +108,16 @@ export function Overview() {
           {canAdmin && <>
             <MetricCard label="有効なユーザー" icon="users">
               <div className="metric-main"><strong className="metric-value">{ready ? active : "—"}</strong>
-                {ready && total > 0 && <span className={`status-pill ${active ? "positive" : "neutral"}`}>
-                  {Math.round(active * 100 / total)}% アクティブ</span>}
+                {ready && total > 0 && <StatusBadge tone={active ? "success" : "neutral"}>
+                  {Math.round(active * 100 / total)}% アクティブ</StatusBadge>}
               </div>
               <small className="metric-note">{ready ? `全 ${total} 件のアカウント` : pending}</small>
             </MetricCard>
             <MetricCard label="TOTP 登録済み" icon="keyRound">
               <div className="metric-main"><strong className="metric-value">{ready ? enrolled : "—"}
                 {ready && <small> / {total}</small>}</strong>
-                {ready && total > 0 && <span className={`status-pill ${missing ? "caution" : "positive"}`}>
-                  <FluentIcon name={missing ? "shieldWarning" : "check"} />{missing ? "未設定あり" : "全員登録済み"}</span>}
+                {ready && total > 0 && <StatusBadge tone={missing ? "warning" : "success"}>
+                  {missing ? "未設定あり" : "全員登録済み"}</StatusBadge>}
               </div>
               {ready && total > 0 ? <div className="coverage">
                 <progress value={enrolled} max={total} aria-label="TOTP 登録率" /><span>{coverage}%</span>
@@ -131,7 +129,7 @@ export function Overview() {
             <div className="role-tags">{ROLES.map((role) => <span key={role}>{tagLabels[role]}</span>)}</div>
           </MetricCard>
           <MetricCard label="現在のロール" icon="userRound">
-            <div className="metric-main"><span className="current-role"><FluentIcon name="shieldCheck" />{ROLE_LABEL[auth.role]}</span></div>
+            <div className="metric-main"><StatusBadge>{ROLE_LABEL[auth.role]}</StatusBadge></div>
             <small className="metric-note account-email" title={auth.email}>{auth.email}</small>
           </MetricCard>
         </dl>
@@ -143,14 +141,14 @@ export function Overview() {
           <header className="dashboard-panel-head"><h2 id="security-title"><FluentIcon name="shieldCheck" />セキュリティチェック</h2></header>
           <ul>
             {canAdmin && <SecurityCheck icon={ready && total ? (missing ? "shieldWarning" : "check") : "keyRound"}
-              tone={ready && total ? (missing ? "caution" : "positive") : "neutral"} title="二要素認証の登録"
+              title="二要素認証の登録"
               href={ready && missing ? "#/users?totp=missing" : "#/users"} link={ready && missing ? "未登録ユーザーを確認" : "ユーザー一覧を確認"}>
               {enrollmentNote}
             </SecurityCheck>}
-            {canAdmin ? <SecurityCheck icon="keyRound" tone="accent" title="管理者権限の棚卸し"
+            {canAdmin ? <SecurityCheck icon="keyRound" title="管理者権限の棚卸し"
               href="#/users?role=administrator" link="管理者を確認">
               {ready ? `対象の管理者アカウントは ${admins} 件です。` : "管理者に付与された追加権限を確認できます。"}
-            </SecurityCheck> : <SecurityCheck icon="shieldCheck" tone="accent" title="自分のアクセス権"
+            </SecurityCheck> : <SecurityCheck icon="shieldCheck" title="自分のアクセス権"
               href="#/roles" link="ロールと権限を確認">
               {ROLE_LABEL[auth.role]} に許可されている操作を確認できます。
             </SecurityCheck>}

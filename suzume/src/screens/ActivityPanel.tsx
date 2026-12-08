@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { activityTypes } from "../activity";
+import { StatusBadge } from "../components/ui";
 import { FluentIcon } from "../components/FluentIcon";
 import { useStore } from "../store";
 
@@ -47,7 +48,7 @@ export function ActivityPanel() {
                 <td><time dateTime={new Date(event.time).toISOString()}>
                   <span>{date.format(event.time)}</span> {time.format(event.time)}
                 </time>{event.sample && <small className="event-sample">サンプル</small>}</td>
-                <td><span className={`status-pill ${result === "成功" ? "positive" : "neutral"}`}>{result === "成功" && <FluentIcon name="check" />}{result}</span></td>
+                <td><StatusBadge tone={result === "成功" || result === "完了" ? "success" : "neutral"}>{result}</StatusBadge></td>
               </tr>
             );
           })}

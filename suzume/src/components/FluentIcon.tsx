@@ -83,10 +83,10 @@ const navIcons = {
 };
 
 export function FluentIcon({ name }: { name: keyof typeof icons }) {
-  return <Icon icon={icons[name]} width={16} height={16} aria-hidden="true" focusable="false" />;
+  return <Icon className="fluent-icon" icon={icons[name]} width={16} height={16} aria-hidden="true" focusable="false" />;
 }
 
 export function FluentNavIcon({ name, selected = false }: { name: keyof typeof navIcons; selected?: boolean }) {
   const variant = selected ? "filled" : "regular";
-  return <Icon icon={navIcons[name][variant]} width={20} height={20} aria-hidden="true" focusable="false" />;
+  return <Icon className="fluent-icon" icon={navIcons[name][variant]} width={20} height={20} aria-hidden="true" focusable="false" />;
 }

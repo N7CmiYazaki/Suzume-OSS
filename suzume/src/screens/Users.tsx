@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { FluentIcon } from "../components/FluentIcon";
 import { api, apiConfigured, toUser } from "../api/client";
 import { InviteUserButton } from "../components/InviteUserButton";
-import { Avatar, Field, InfoBar, Modal } from "../components/ui";
+import { Avatar, Field, InfoBar, Modal, StatusBadge } from "../components/ui";
 import { useStore } from "../store";
 import { PERMISSION_LABEL, ROLE_LABEL, ROLES, type Permission, type Role, type User } from "../types";
 import { sha256Hex } from "../util";
@@ -172,8 +172,8 @@ export function UsersScreen() {
                     {PERMISSION_LABEL[permission]}
                   </label>
                 )) : "—"}</td>
-                <td role="cell"><span className="user-field-label">TOTP</span><span className={`chip ${user.totpEnabled ? "ok" : "warning"}`}><FluentIcon name={user.totpEnabled ? "check" : "shieldWarning"} />{user.totpEnabled ? "登録済み" : "未登録"}</span></td>
-                <td role="cell"><span className="user-field-label">状態</span><span className={`chip ${user.status === "active" ? "ok" : "danger-chip"}`}><FluentIcon name={user.status === "active" ? "check" : "x"} />{user.status === "active" ? "有効" : "無効"}</span></td>
+                <td role="cell"><span className="user-field-label">TOTP</span><StatusBadge tone={user.totpEnabled ? "success" : "warning"}>{user.totpEnabled ? "登録済み" : "未登録"}</StatusBadge></td>
+                <td role="cell"><span className="user-field-label">状態</span><StatusBadge tone={user.status === "active" ? "success" : "neutral"}>{user.status === "active" ? "有効" : "無効"}</StatusBadge></td>
                 <td role="cell" className="actions-col"><span className="user-field-label">操作</span>
                   <div className="row-btns">
                     {!apiActive && <button className="icon-btn" title="パスワードを再設定" disabled={!store.canManageUsers}

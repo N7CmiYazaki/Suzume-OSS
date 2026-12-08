@@ -54,13 +54,20 @@ export function Modal({ title, onClose, children, footer }: {
   );
 }
 
+export function StatusBadge({ tone = "neutral", children }: {
+  tone?: "neutral" | "success" | "warning";
+  children: ReactNode;
+}) {
+  return <span className="status-badge" data-tone={tone}>{children}</span>;
+}
+
 export function InfoBar({ tone, title, children, action }: {
   tone: "warning" | "success" | "error" | "info";
   title: string;
   children: ReactNode;
   action?: ReactNode;
 }) {
-  const icons = { warning: "shieldWarning", success: "check", error: "x", info: "shieldCheck" } as const;
+  const icons = { warning: "shieldWarning", success: "check", error: "x", info: "info" } as const;
   return (
     <div className={`info-bar info-bar-${tone}`}>
       <div className="info-message" role={tone === "error" ? "alert" : "status"}>
@@ -74,7 +81,7 @@ export function InfoBar({ tone, title, children, action }: {
 
 export function Flashbar() {
   const store = useStore();
-  const icons = { success: "check", error: "x", warning: "shieldWarning", info: "shieldCheck" } as const;
+  const icons = { success: "check", error: "x", warning: "shieldWarning", info: "info" } as const;
   return (
     <div className="flashbar" aria-live="polite" aria-relevant="additions">
       {store.flashes.map((flash) => (
