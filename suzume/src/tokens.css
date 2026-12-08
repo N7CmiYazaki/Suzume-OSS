@@ -4,7 +4,7 @@
   /* Opaque canvases, navigation and transient surfaces. */
   --pc-surface-1: #ffffff;
   --pc-surface-2: #f6f8fa;
-  --pc-nav-surface: #edf2f6;
+  --pc-frame: #edf2f6;
   --pc-surface-3: #eef2f6;
   --pc-overlay: #ffffff;
   --pc-scrim: rgba(0, 0, 0, 0.42);
@@ -12,6 +12,7 @@
   /* border */
   --pc-hairline: #e0e5ec;
   --pc-hairline-strong: #b6c1ce;
+  --pc-frame-stroke: #cbd6e0;
 
   /* Brand and keyboard focus. */
   --pc-accent: #087970;
@@ -58,15 +59,14 @@
   --pc-sp-8: 120px;
 
   /* Corner radii shared by controls and surfaces. */
-  --pc-r-sm: 6px;
+  --pc-r-sm: 4px;
   --pc-r-md: 8px;
-  --pc-r-pill: 999px;
 
   /* motion */
   --pc-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --pc-dur: 200ms;
 
-  --pc-body: system-ui, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", "Noto Sans CJK JP", Meiryo, sans-serif;
+  --pc-body: "Segoe UI", system-ui, "Hiragino Sans", "Yu Gothic UI", "Noto Sans CJK JP", Meiryo, sans-serif;
   --pc-display: var(--pc-body);
   --pc-mono: ui-monospace, Consolas, monospace;
   --pc-type-title: 24px;
@@ -81,10 +81,10 @@
   --pc-gutter: 24px;
 
   /* chrome */
-  --pc-chrome-h: 56px;
+  --pc-chrome-h: 48px;
   --pc-cta-h: 48px;
   --pc-nav-w: 244px;
-  --pc-row-h: 48px;
+  --pc-row-h: 40px;
 
   /* console derived */
   --pc-shadow-2: 0 8px 28px rgba(0, 0, 0, 0.12);
@@ -98,12 +98,13 @@
 html[data-theme="dark"], [data-reader-theme="dark"] {
   --pc-surface-1: #19212d;
   --pc-surface-2: #111822;
-  --pc-nav-surface: #151e29;
+  --pc-frame: #151e29;
   --pc-surface-3: #26303f;
   --pc-overlay: #1c2532;
   --pc-scrim: rgba(0, 0, 0, 0.6);
   --pc-hairline: #313c4b;
   --pc-hairline-strong: #586575;
+  --pc-frame-stroke: #3e4b5b;
   --pc-accent: #71d0c4;
   --pc-accent-hover: #a3e8dd;
   --pc-accent-text: #a3e8dd;

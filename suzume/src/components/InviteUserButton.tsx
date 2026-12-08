@@ -3,7 +3,7 @@ import { api, toUser } from "../api/client";
 import { useStore } from "../store";
 import { ROLE_LABEL, ROLES, type Role } from "../types";
 import { sha256Hex, uid } from "../util";
-import { SolarIcon } from "./SolarIcon";
+import { FluentIcon } from "./FluentIcon";
 import { Field, Modal } from "./ui";
 
 export function InviteUserButton({ disabled = false }: { disabled?: boolean }) {
@@ -15,7 +15,7 @@ export function InviteUserButton({ disabled = false }: { disabled?: boolean }) {
   return (
     <>
       <button className="btn primary" disabled={disabled} onClick={() => setOpen(true)}>
-        <SolarIcon name="plus" size={16} />ユーザーを招待
+        <FluentIcon name="plus" />ユーザーを招待
       </button>
       {open && <InviteUserDialog onClose={close} />}
     </>
@@ -71,7 +71,7 @@ function InviteUserDialog({ onClose }: { onClose: () => void }) {
       footer={<>
         <button className="btn secondary" onClick={onClose}>キャンセル</button>
         <button className="btn primary" type="submit" form={formId} disabled={busy || !email.trim() || password.length < 12}>
-          <SolarIcon name="userPlus" size={16} />{busy ? "登録中…" : "アカウントを作成"}
+          <FluentIcon name="userPlus" />{busy ? "登録中…" : "アカウントを作成"}
         </button>
       </>}>
       <form id={formId} onSubmit={(event) => void invite(event)}>

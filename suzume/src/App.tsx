@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
-import { SolarIcon } from "./components/SolarIcon";
+import { FluentIcon, FluentNavIcon } from "./components/FluentIcon";
 import { api } from "./api/client";
 import { Avatar, Flashbar } from "./components/ui";
 import { LoginScreen } from "./screens/Login";
@@ -13,20 +13,21 @@ export interface ConsoleScreen {
   id: string;
   label: string;
   icon: ReactNode;
+  selectedIcon?: ReactNode;
   Component: ComponentType;
   isVisible?: (auth: AuthState) => boolean;
 }
 
 const coreScreens: readonly ConsoleScreen[] = [
-  { id: "overview", label: "概要", icon: <SolarIcon name="layoutDashboard" size={20} />, Component: Overview },
+  { id: "overview", label: "概要", icon: <FluentNavIcon name="layoutDashboard" />, selectedIcon: <FluentNavIcon name="layoutDashboard" selected />, Component: Overview },
   {
     id: "users",
     label: "ユーザー",
-    icon: <SolarIcon name="users" size={20} />,
+    icon: <FluentNavIcon name="users" />, selectedIcon: <FluentNavIcon name="users" selected />,
     Component: UsersScreen,
     isVisible: (auth) => auth.role === "administrator",
   },
-  { id: "roles", label: "ロールと権限", icon: <SolarIcon name="shieldCheck" size={20} />, Component: RolesScreen },
+  { id: "roles", label: "ロールと権限", icon: <FluentNavIcon name="shieldCheck" />, selectedIcon: <FluentNavIcon name="shieldCheck" selected />, Component: RolesScreen },
 ];
 
 function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
@@ -67,7 +68,7 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
     <button key={screen.id} className={`nav-link ${activeScreen.id === screen.id ? "active" : ""}`}
       aria-current={activeScreen.id === screen.id ? "page" : undefined}
       onClick={() => navigate(screen.id)}>
-      {screen.icon}<span>{screen.label}</span>
+      {activeScreen.id === screen.id ? screen.selectedIcon ?? screen.icon : screen.icon}<span>{screen.label}</span>
     </button>
   ));
 
@@ -98,7 +99,7 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
             <span className="brand-mark" aria-hidden="true">雀</span><strong>Suzume<span>.</span></strong>
           </button>
           <button className="icon-btn nav-dismiss" id="nav-dismiss" aria-label="ナビゲーションを閉じる"
-            onClick={closeMenu}><SolarIcon name="x" size={18} /></button>
+            onClick={closeMenu}><FluentIcon name="x" /></button>
         </div>
         <nav aria-label="管理ナビゲーション">
           <div className="nav-group">
@@ -117,7 +118,7 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
             <Avatar email={auth.email} size={34} />
             <div><strong title={auth.email}>{auth.email}</strong><em>{ROLE_LABEL[auth.role]}</em></div>
           </div>
-          <button className="icon-btn" aria-label="ログアウト" title="ログアウト" onClick={logout}><SolarIcon name="logOut" size={17} /></button>
+          <button className="icon-btn" aria-label="ログアウト" title="ログアウト" onClick={logout}><FluentIcon name="logOut" /></button>
         </div>
       </aside>
 
@@ -133,20 +134,20 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
                 setMobileNav(false);
               }
             }}>
-            {(compact ? mobileNav : store.navDocked) ? <SolarIcon name="panelLeftClose" size={18} /> : <SolarIcon name="panelLeft" size={18} />}
+            {(compact ? mobileNav : store.navDocked) ? <FluentIcon name="panelLeftClose" /> : <FluentIcon name="panelLeft" />}
             <span className="nav-toggle-label">メニュー</span>
           </button>
           <nav className="breadcrumb" aria-label="パンくずリスト">
             <button onClick={() => navigate("overview")}>Suzume</button>
-            <SolarIcon name="chevronRight" size={14} />
+            <FluentIcon name="chevronRight" />
             <span aria-current="page">{activeScreen.label}</span>
           </nav>
           <div className="topbar-space" />
           <button className="icon-btn" aria-label="テーマを切り替え" title="テーマを切り替え"
             onClick={() => store.setTheme(store.theme === "light" ? "dark" : "light")}>
-            {store.theme === "light" ? <SolarIcon name="moon" size={17} /> : <SolarIcon name="sun" size={17} />}
+            {store.theme === "light" ? <FluentIcon name="moon" /> : <FluentIcon name="sun" />}
           </button>
-          <button className="icon-btn topbar-logout" aria-label="ログアウト" title="ログアウト" onClick={logout}><SolarIcon name="logOut" size={17} /></button>
+          <button className="icon-btn topbar-logout" aria-label="ログアウト" title="ログアウト" onClick={logout}><FluentIcon name="logOut" /></button>
         </header>
         <main className="console-main" id="main-content" tabIndex={-1}>
           <Flashbar />

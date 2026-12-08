@@ -2,19 +2,19 @@ import { useEffect, useState, type ComponentProps, type ReactNode } from "react"
 import { api, toUser } from "../api/client";
 import { InviteUserButton } from "../components/InviteUserButton";
 import { InfoBar } from "../components/ui";
-import { SolarIcon } from "../components/SolarIcon";
+import { FluentIcon } from "../components/FluentIcon";
 import { useStore } from "../store";
 import { ROLE_LABEL, ROLES } from "../types";
 import { ActivityPanel } from "./ActivityPanel";
 
-type IconName = ComponentProps<typeof SolarIcon>["name"];
+type IconName = ComponentProps<typeof FluentIcon>["name"];
 const today = new Intl.DateTimeFormat("ja-JP", { year: "numeric", month: "long", day: "numeric", weekday: "short" });
 const tagLabels = { administrator: "Admin", editor: "Editor", viewer: "Viewer" };
 
 function MetricCard({ label, icon, children }: { label: string; icon: IconName; children: ReactNode }) {
   return (
     <div className="metric-card">
-      <dt>{label}<SolarIcon name={icon} size={18} /></dt>
+      <dt><FluentIcon name={icon} />{label}</dt>
       <dd>{children}</dd>
     </div>
   );
@@ -25,9 +25,9 @@ function SecurityCheck({ icon, tone, title, children, link, href }: {
 }) {
   return (
     <li className="security-check">
-      <span className={`check-icon ${tone}`}><SolarIcon name={icon} size={18} /></span>
+      <span className={`check-icon ${tone}`}><FluentIcon name={icon} /></span>
       <div><h3>{title}</h3><p>{children}</p>
-        <a className="check-link" href={href}>{link}<SolarIcon name="arrowRight" size={14} /></a>
+        <a className="check-link" href={href}>{link}<FluentIcon name="arrowRight" /></a>
       </div>
     </li>
   );
@@ -78,7 +78,7 @@ export function Overview() {
       <header className="page-head overview-header">
         <div className="overview-heading"><h1>管理ダッシュボード</h1>
           <span className={`status-pill mode-badge ${demo ? "caution" : "positive"}`}>
-            <i aria-hidden="true" />{demo ? "デモモード" : "API モード"}
+            <FluentIcon name={demo ? "info" : "check"} />{demo ? "デモモード" : "API モード"}
           </span>
         </div>
         <InviteUserButton disabled={Boolean(apiToken) && !ready && !failed} />
@@ -95,7 +95,7 @@ export function Overview() {
         <InfoBar tone={missing ? "warning" : "success"}
           title={missing ? "要対応：二要素認証" : "二要素認証の登録完了"}
           action={missing > 0 && <a className="check-link" href="#/users?totp=missing">
-            未登録アカウントを確認<SolarIcon name="arrowRight" size={16} />
+            未登録アカウントを確認<FluentIcon name="arrowRight" />
           </a>}>
           {enrollmentNote}
         </InfoBar>
@@ -104,7 +104,7 @@ export function Overview() {
       <section aria-labelledby="summary-title">
         <header className="summary-head">
           <h2 id="summary-title">アカウントの概要</h2>
-          <span className="summary-date"><SolarIcon name="calendar" size={14} />{today.format(new Date())}</span>
+          <span className="summary-date"><FluentIcon name="calendar" />{today.format(new Date())}</span>
         </header>
         <dl className={`metric-grid ${canAdmin ? "" : "personal-metrics"}`} aria-busy={canAdmin && !ready && !failed}>
           {canAdmin && <>
@@ -119,7 +119,7 @@ export function Overview() {
               <div className="metric-main"><strong className="metric-value">{ready ? enrolled : "—"}
                 {ready && <small> / {total}</small>}</strong>
                 {ready && total > 0 && <span className={`status-pill ${missing ? "caution" : "positive"}`}>
-                  <SolarIcon name={missing ? "shieldWarning" : "check"} size={14} />{missing ? "未設定あり" : "全員登録済み"}</span>}
+                  <FluentIcon name={missing ? "shieldWarning" : "check"} />{missing ? "未設定あり" : "全員登録済み"}</span>}
               </div>
               {ready && total > 0 ? <div className="coverage">
                 <progress value={enrolled} max={total} aria-label="TOTP 登録率" /><span>{coverage}%</span>
@@ -131,7 +131,7 @@ export function Overview() {
             <div className="role-tags">{ROLES.map((role) => <span key={role}>{tagLabels[role]}</span>)}</div>
           </MetricCard>
           <MetricCard label="現在のロール" icon="userRound">
-            <div className="metric-main"><span className="current-role"><SolarIcon name="shieldCheck" size={18} />{ROLE_LABEL[auth.role]}</span></div>
+            <div className="metric-main"><span className="current-role"><FluentIcon name="shieldCheck" />{ROLE_LABEL[auth.role]}</span></div>
             <small className="metric-note account-email" title={auth.email}>{auth.email}</small>
           </MetricCard>
         </dl>
@@ -140,7 +140,7 @@ export function Overview() {
       <div className="operations-grid">
         <ActivityPanel />
         <section className="dashboard-panel security-panel" aria-labelledby="security-title">
-          <header className="dashboard-panel-head"><h2 id="security-title"><SolarIcon name="shieldCheck" size={19} />セキュリティチェック</h2></header>
+          <header className="dashboard-panel-head"><h2 id="security-title"><FluentIcon name="shieldCheck" />セキュリティチェック</h2></header>
           <ul>
             {canAdmin && <SecurityCheck icon={ready && total ? (missing ? "shieldWarning" : "check") : "keyRound"}
               tone={ready && total ? (missing ? "caution" : "positive") : "neutral"} title="二要素認証の登録"

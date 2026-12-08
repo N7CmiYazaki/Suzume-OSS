@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useStore } from "../store";
-import { SolarIcon } from "../components/SolarIcon";
+import { FluentIcon } from "../components/FluentIcon";
 import { ROLE_DESCRIPTION, ROLE_LABEL, ROLES } from "../types";
 
 const permissions = [
@@ -26,7 +26,7 @@ export function RolesScreen() {
       <div className="role-card-grid">
         {ROLES.map((role) => (
           <article className="role-card" key={role}>
-            <span className="role-icon"><SolarIcon name="shieldCheck" size={18} /></span>
+            <span className="role-icon"><FluentIcon name="shieldCheck" /></span>
             <div><strong>{ROLE_LABEL[role]}</strong><code>{role}</code><p>{ROLE_DESCRIPTION[role]}</p></div>
           </article>
         ))}
@@ -37,7 +37,7 @@ export function RolesScreen() {
           <tbody>{permissions.map((permission) => (
             <tr key={permission.label}><td>{permission.label}</td>{permission.values.map((allowed, index) => (
               <td key={ROLES[index]} className={allowed ? "permission-on" : "permission-off"}>
-                {allowed ? <SolarIcon name="check" size={16} /> : <SolarIcon name="minus" size={16} />}
+                {allowed ? <FluentIcon name="check" /> : <FluentIcon name="minus" />}
                 <span className="sr-only">{allowed ? "許可" : "不可"}</span>
               </td>
             ))}</tr>

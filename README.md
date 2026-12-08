@@ -100,4 +100,4 @@ curl --fail http://127.0.0.1:8080/ready
 
 ## アイコン
 
-管理コンソールでは [Solar Icons](https://iconify.design/icon-sets/solar/)（480 Design、[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）の Bold Duotone スタイルを使用しています。
+管理コンソールは [Fluent UI System Icons](https://iconify.design/icon-sets/fluent/)（Microsoft、[MIT](https://github.com/microsoft/fluentui-system-icons/blob/main/LICENSE)）を使用します。操作と状態は 16px の Regular、ナビゲーションは 20px の Regular で、選択中は Filled を使います。

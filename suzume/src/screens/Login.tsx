@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { SolarIcon } from "../components/SolarIcon";
+import { FluentIcon } from "../components/FluentIcon";
 import QRCode from "react-qr-code";
 import { api, apiConfigured } from "../api/client";
 import { useStore } from "../store";
@@ -118,11 +118,11 @@ export function LoginScreen() {
 
         {step === "password" && (
           <form onSubmit={(event) => { event.preventDefault(); void submitPassword(); }}>
-            <h2><SolarIcon name="lock" size={16} />ログイン</h2>
+            <h2><FluentIcon name="lock" />ログイン</h2>
             <label className="field">
               <span className="field-name">メールアドレス</span>
               <span className="input-affix">
-                <SolarIcon name="userRound" size={15} />
+                <FluentIcon name="userRound" />
                 <input value={email} onChange={(event) => setEmail(event.target.value)}
                   placeholder="admin@example.com" autoComplete="username" autoFocus />
               </span>
@@ -130,13 +130,13 @@ export function LoginScreen() {
             <label className="field">
               <span className="field-name">パスワード</span>
               <span className="input-affix">
-                <SolarIcon name="lock" size={15} />
+                <FluentIcon name="lock" />
                 <input type={showPassword ? "text" : "password"} value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   placeholder="パスワード" autoComplete="current-password" />
                 <button type="button" className="affix-btn" onClick={() => setShowPassword((value) => !value)}
                   aria-label={showPassword ? "パスワードを隠す" : "パスワードを表示"}>
-                  {showPassword ? <SolarIcon name="eyeOff" size={15} /> : <SolarIcon name="eye" size={15} />}
+                  {showPassword ? <FluentIcon name="eyeOff" /> : <FluentIcon name="eye" />}
                 </button>
               </span>
             </label>
@@ -149,7 +149,7 @@ export function LoginScreen() {
 
         {step === "totp" && (
           <form onSubmit={(event) => { event.preventDefault(); void submitTotp(); }}>
-            <h2><SolarIcon name="smartphone" size={16} />二段階認証</h2>
+            <h2><FluentIcon name="smartphone" />二段階認証</h2>
             <p className="login-hint">認証アプリの6桁コードを入力してください。</p>
             <input className="totp-input" inputMode="numeric" autoFocus value={code}
               onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
@@ -159,14 +159,14 @@ export function LoginScreen() {
               {busy ? "検証中…" : "ログイン"}
             </button>
             <button type="button" className="text-btn" onClick={() => { setStep("recovery"); setCode(""); setError(""); }}>
-              <SolarIcon name="keyRound" size={13} />リカバリーコードを使用
+              <FluentIcon name="keyRound" />リカバリーコードを使用
             </button>
           </form>
         )}
 
         {step === "enroll" && (
           <form onSubmit={(event) => { event.preventDefault(); void submitEnrollment(); }}>
-            <h2><SolarIcon name="smartphone" size={16} />TOTP初期登録</h2>
+            <h2><FluentIcon name="smartphone" />TOTP初期登録</h2>
             <p className="login-hint">認証アプリでQRコードを読み取り、初回コードを入力します。</p>
             <div className="otp-box"><div className="qr-box"><QRCode value={otpauth} size={168} /></div><code>{secret}</code></div>
             <input className="totp-input" inputMode="numeric" autoFocus value={code}
@@ -181,27 +181,27 @@ export function LoginScreen() {
 
         {step === "recovery" && (
           <form onSubmit={(event) => { event.preventDefault(); void submitRecovery(); }}>
-            <h2><SolarIcon name="keyRound" size={16} />リカバリーコード</h2>
+            <h2><FluentIcon name="keyRound" />リカバリーコード</h2>
             <p className="login-hint">初回登録時に一度だけ表示されたコードを入力します。</p>
             <input className="totp-input wide" autoFocus value={code}
               onChange={(event) => setCode(event.target.value.toUpperCase())} placeholder="XXXX-XXXX" />
             {error && <p className="login-error" role="alert">{error}</p>}
             <button className="btn primary login-submit" disabled={busy || code.length < 4}>復旧してログイン</button>
             <button type="button" className="text-btn" onClick={() => { setStep("totp"); setCode(""); }}>
-              <SolarIcon name="arrowLeft" size={13} />TOTPに戻る
+              <FluentIcon name="arrowLeft" />TOTPに戻る
             </button>
           </form>
         )}
 
         {step === "codes" && (
           <div>
-            <h2><SolarIcon name="check" size={16} />リカバリーコード</h2>
+            <h2><FluentIcon name="check" />リカバリーコード</h2>
             <p className="login-hint warning">このコードは一度だけ表示されます。安全な場所へ保存してください。</p>
             <div className="recovery-grid">{recoveryCodes.map((item) => <code key={item}>{item}</code>)}</div>
             <button className="btn secondary login-submit" onClick={() => {
               void navigator.clipboard?.writeText(recoveryCodes.join("\n"));
               setCopied(true);
-            }}><SolarIcon name="copy" size={14} />{copied ? "コピーしました" : "すべてコピー"}</button>
+            }}><FluentIcon name="copy" />{copied ? "コピーしました" : "すべてコピー"}</button>
             <button className="btn primary login-submit" disabled={!pendingAuth}
               onClick={() => { if (pendingAuth) void finishApiAuth(pendingAuth); }}>
               保存しました。コンソールへ進む
@@ -210,7 +210,7 @@ export function LoginScreen() {
         )}
 
         <footer className="login-foot">
-          <SolarIcon name="shieldCheck" size={13} />
+          <FluentIcon name="shieldCheck" />
           {apiConfigured()
             ? "Argon2id · TOTP (RFC 6238) · JWT / Refresh rotation"
             : "デモ: admin@example.com / dev-only-password-123"}

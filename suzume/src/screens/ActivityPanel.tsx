@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { activityTypes } from "../activity";
-import { SolarIcon } from "../components/SolarIcon";
+import { FluentIcon } from "../components/FluentIcon";
 import { useStore } from "../store";
 
 const date = new Intl.DateTimeFormat("ja-JP", { month: "2-digit", day: "2-digit" });
@@ -18,7 +18,7 @@ export function ActivityPanel() {
   return (
     <section className="dashboard-panel activity-panel" aria-labelledby="activity-title">
       <header className="dashboard-panel-head">
-        <h2 id="activity-title"><SolarIcon name="history" size={19} />最近のアクティビティ</h2>
+        <h2 id="activity-title"><FluentIcon name="history" />最近のアクティビティ</h2>
         <label className="activity-filter">
           <select aria-label="履歴の種類" value={group} onChange={(event) => {
             setGroup(event.target.value);
@@ -27,7 +27,7 @@ export function ActivityPanel() {
             <option value="">すべての操作</option>
             {groups.map((item) => <option key={item}>{item}</option>)}
           </select>
-          <SolarIcon name="chevronDown" size={12} />
+          <FluentIcon name="chevronDown" />
         </label>
       </header>
       <table className="activity-table" aria-labelledby="activity-title">
@@ -39,7 +39,7 @@ export function ActivityPanel() {
               <tr key={event.id}>
                 <td>
                   <div className="event-cell">
-                    <span className="event-icon"><SolarIcon name={icon} size={16} /></span>
+                    <span className="event-icon"><FluentIcon name={icon} /></span>
                     <div><strong>{label}</strong><small className="inline-actor">{event.actor}</small></div>
                   </div>
                 </td>
@@ -47,7 +47,7 @@ export function ActivityPanel() {
                 <td><time dateTime={new Date(event.time).toISOString()}>
                   <span>{date.format(event.time)}</span> {time.format(event.time)}
                 </time>{event.sample && <small className="event-sample">サンプル</small>}</td>
-                <td><span className={`status-pill ${result === "成功" ? "positive" : "neutral"}`}>{result}</span></td>
+                <td><span className={`status-pill ${result === "成功" ? "positive" : "neutral"}`}>{result === "成功" && <FluentIcon name="check" />}{result}</span></td>
               </tr>
             );
           })}

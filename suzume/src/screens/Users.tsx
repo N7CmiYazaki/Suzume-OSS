@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { SolarIcon } from "../components/SolarIcon";
+import { FluentIcon } from "../components/FluentIcon";
 import { api, apiConfigured, toUser } from "../api/client";
 import { InviteUserButton } from "../components/InviteUserButton";
 import { Avatar, Field, InfoBar, Modal } from "../components/ui";
@@ -130,7 +130,7 @@ export function UsersScreen() {
       <div className="collection">
         <div className="collection-toolbar">
           <label className="collection-search">
-            <SolarIcon name="search" size={17} />
+            <FluentIcon name="search" />
             <input type="search" aria-label="ユーザーを検索" placeholder="メールアドレスまたは ID"
               value={query} onChange={(event) => setQuery(event.target.value)} />
           </label>
@@ -172,15 +172,15 @@ export function UsersScreen() {
                     {PERMISSION_LABEL[permission]}
                   </label>
                 )) : "—"}</td>
-                <td role="cell"><span className="user-field-label">TOTP</span><span className={`chip ${user.totpEnabled ? "ok" : "warning"}`}><SolarIcon name={user.totpEnabled ? "check" : "shieldWarning"} size={16} />{user.totpEnabled ? "登録済み" : "未登録"}</span></td>
-                <td role="cell"><span className="user-field-label">状態</span><span className={`chip ${user.status === "active" ? "ok" : "danger-chip"}`}><SolarIcon name={user.status === "active" ? "check" : "x"} size={16} />{user.status === "active" ? "有効" : "無効"}</span></td>
+                <td role="cell"><span className="user-field-label">TOTP</span><span className={`chip ${user.totpEnabled ? "ok" : "warning"}`}><FluentIcon name={user.totpEnabled ? "check" : "shieldWarning"} />{user.totpEnabled ? "登録済み" : "未登録"}</span></td>
+                <td role="cell"><span className="user-field-label">状態</span><span className={`chip ${user.status === "active" ? "ok" : "danger-chip"}`}><FluentIcon name={user.status === "active" ? "check" : "x"} />{user.status === "active" ? "有効" : "無効"}</span></td>
                 <td role="cell" className="actions-col"><span className="user-field-label">操作</span>
                   <div className="row-btns">
                     {!apiActive && <button className="icon-btn" title="パスワードを再設定" disabled={!store.canManageUsers}
-                      onClick={() => { setResetUser(user); setNewPassword(""); }}><SolarIcon name="keyRound" size={15} /></button>}
+                      onClick={() => { setResetUser(user); setNewPassword(""); }}><FluentIcon name="keyRound" /></button>}
                     <button className="icon-btn danger" title="ユーザーを無効化"
                       disabled={!store.canManageUsers || user.email === store.auth?.email || user.status === "disabled"}
-                      onClick={() => { setDisableError(""); setDisableUser(user); }}><SolarIcon name="trash2" size={15} /></button>
+                      onClick={() => { setDisableError(""); setDisableUser(user); }}><FluentIcon name="trash2" /></button>
                   </div>
                 </td>
               </tr>
@@ -200,7 +200,7 @@ export function UsersScreen() {
               setResetUser(null);
               store.recordActivity("passwordReset");
               store.flash("success", "パスワードを再設定しました");
-            }}><SolarIcon name="shieldCheck" size={14} />再設定</button></>}>
+            }}><FluentIcon name="shieldCheck" />再設定</button></>}>
           <Field label="新しいパスワード" hint="12文字以上"><input autoFocus type="password" value={newPassword}
             onChange={(event) => setNewPassword(event.target.value)} autoComplete="new-password" /></Field>
         </Modal>
@@ -209,7 +209,7 @@ export function UsersScreen() {
       {disableUser && (
         <Modal title="ユーザーを無効化" onClose={() => setDisableUser(null)}
           footer={<><button className="btn secondary" onClick={() => setDisableUser(null)}>キャンセル</button>
-            <button className="btn danger" disabled={busy} onClick={() => void confirmDisable()}><SolarIcon name="trash2" size={14} />無効化する</button></>}>
+            <button className="btn danger" disabled={busy} onClick={() => void confirmDisable()}><FluentIcon name="trash2" />無効化する</button></>}>
           {disableError && <InfoBar tone="error" title="無効化できませんでした">{disableError} もう一度お試しください。</InfoBar>}
           <p>{disableUser.email} を無効化します。ログインできなくなり、APIモードでは既存セッションも失効します。</p>
         </Modal>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { SolarIcon } from "../components/SolarIcon";
+import { FluentNavIcon } from "../components/FluentIcon";
 import type { ConsoleScreen } from "../App";
 import { Field } from "../components/ui";
 import { useStore } from "../store";
@@ -84,7 +84,7 @@ function TaskList({ email }: { email: string }) {
 export const plannerScreen: ConsoleScreen = {
   id: "planner",
   label: "Planner サンプル",
-  icon: <SolarIcon name="clipboardList" size={16} />,
+  icon: <FluentNavIcon name="clipboardList" />, selectedIcon: <FluentNavIcon name="clipboardList" selected />,
   Component: Planner,
   isVisible: (auth) => auth.mode === "demo",
 };
