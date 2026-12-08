@@ -29,6 +29,22 @@ npm install @mgtc.jp/suzume
 npx suzume
 ```
 
+## 管理画面と API をまとめて導入する
+
+Node.js 22 以降で次を実行します。npm パッケージには、編集できる React ソース、共通コンポーネント、スタイル、型定義、開発設定、API ソースが含まれます。
+
+```sh
+npm install @mgtc.jp/suzume
+npx suzume init my-app --project
+cd my-app
+npm ci
+npm run dev
+```
+
+`my-app/` に管理画面と選んだ API を展開します。指定なしでは `api/` に Rust の認証・ユーザー管理 API を配置します。別の言語を選ぶ場合は `npx suzume init my-app --project --language go` のように指定してください。API の起動と接続手順は生成先の README に記載しています。
+
+既存のプロジェクトへの導入では、展開先にまだ存在しないディレクトリを指定します。
+
 ## API プロジェクトを作る
 
 npm パッケージをインストールしたディレクトリで、展開先に新しいディレクトリ名を指定します。言語の既定値は Rust です。

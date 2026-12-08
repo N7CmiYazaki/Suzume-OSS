@@ -1,7 +1,7 @@
 {
   "name": "@mgtc.jp/suzume",
-  "version": "0.2.0",
-  "description": "Suzume management console demo and API starters",
+  "version": "0.3.0",
+  "description": "Suzume management console, reusable React components, and API starters",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -20,7 +20,18 @@
     "suzume/api/README.md",
     "suzume/api/src",
     "suzume/api/migrations",
-    "suzume/api/tests"
+    "suzume/api/tests",
+    "suzume/.env.example",
+    "suzume/index.html",
+    "suzume/package.json",
+    "suzume/package-lock.json",
+    "suzume/tsconfig.json",
+    "suzume/vite.config.ts",
+    "suzume/scripts",
+    "suzume/src",
+    "docs/suzume-ui-v2.0.md",
+    "templates/console/README.md",
+    "templates/console/gitignore"
   ],
   "scripts": {
     "build": "npm run build --prefix suzume -- --base=./ --outDir ../dist --emptyOutDir",

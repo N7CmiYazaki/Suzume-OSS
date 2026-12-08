@@ -36,6 +36,9 @@ jobs:
           archive="$(npm pack --ignore-scripts --silent)"
           tar -tzf "$archive" > package-files.txt
           grep -Fx package/dist/index.html package-files.txt
+          grep -Fx package/suzume/src/components/ui.tsx package-files.txt
+          grep -Fx package/suzume/package-lock.json package-files.txt
+          grep -Fx package/templates/console/README.md package-files.txt
           grep -Fx package/suzume/api/src/auth.rs package-files.txt
           grep -Fx package/templates/api/cpp/main.cpp package-files.txt
           grep -Fx package/templates/api/go/main.go package-files.txt
@@ -89,6 +92,11 @@ jobs:
           test -x node_modules/.bin/suzume
           ./node_modules/.bin/suzume init rust-api
           test -f rust-api/Cargo.toml
+          ./node_modules/.bin/suzume init my-app --project
+          test -f my-app/src/components/ui.tsx
+          test -f my-app/api/src/auth.rs
+          npm ci --prefix my-app
+          npm run build --prefix my-app
           cd "$(mktemp -d)"
           SUZUME_LANGUAGE=go npm install "$name@$version" --prefer-online
           ./node_modules/.bin/suzume init

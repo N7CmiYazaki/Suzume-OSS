@@ -15,9 +15,12 @@ Suzumeの認証・ユーザー・権限管理APIです。
 
 ## ローカル実行
 
+`suzume init` で展開した場合は、開発用の `.env` が生成されています。リポジトリのチェックアウトから実行する場合は、先にリポジトリのルートで `./setup-local-env.sh` を実行してください。
+
+この README がある API ディレクトリで実行します。
+
 ```sh
-../../setup-local-env.sh
-cargo run
+cargo run --locked
 ```
 
 `DATABASE_URL` が未設定の場合はインメモリDBと以下の開発管理者で起動します。

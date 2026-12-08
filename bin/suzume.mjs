@@ -2,13 +2,13 @@
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import sirv from "sirv";
-import { initApi } from "./init.mjs";
+import { init } from "./init.mjs";
 
 const [command, ...args] = process.argv.slice(2);
 try {
-  if (command === "init") initApi(args);
+  if (command === "init") init(args);
   else if (command === "--help" || command === "-h") {
-    console.log("Usage: suzume [serve] | suzume init [directory] [--language <cpp|go|rust|js|ts>]");
+    console.log("Usage: suzume [serve] | suzume init [directory] [--project] [--language <cpp|go|rust|js|ts>]");
   } else if ((!command || command === "serve") && !args.length) serveDemo();
   else throw new Error("Unknown arguments. Run suzume --help.");
 } catch (error) {

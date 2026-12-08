@@ -62,6 +62,24 @@ jobs:
           asset="$(sed -n 's/.*src="\.\/\(assets\/[^"]*\.js\)".*/\1/p' index.html)"
           test -n "$asset"
           curl --fail --silent --show-error "http://127.0.0.1:4173/$asset" -o /dev/null
+      - name: Build the editable React project from the npm package
+        env:
+          ARCHIVE: ${{ steps.package.outputs.archive }}
+        run: |
+          archive="$PWD/$ARCHIVE"
+          cd "$(mktemp -d)"
+          npm install "$archive" --ignore-scripts
+          ./node_modules/.bin/suzume init my-app --project
+          test -f my-app/src/components/ui.tsx
+          test -f my-app/docs/suzume-ui-v2.0.md
+          test -f my-app/api/src/auth.rs
+          test -f my-app/api/.env
+          test ! -e node_modules/@mgtc.jp/suzume/suzume/api/.env
+          ./node_modules/.bin/suzume init go-app --project --language go
+          test -f go-app/api/go.mod
+          test ! -e go-app/api/Cargo.toml
+          npm ci --prefix my-app
+          npm run build --prefix my-app
       - name: Verify language selection and API templates
         env:
           ARCHIVE: ${{ steps.package.outputs.archive }}
