@@ -65,6 +65,18 @@ jobs:
           fi
           if publish_log="$(npm publish "./$ARCHIVE" --access public --ignore-scripts 2>&1)"; then
             printf '%s\n' "$publish_log"
+          elif [[ "$publish_log" == *"Cannot publish over previously staged version \"$version\"."* ]]; then
+            if published="$(npm view "$spec" version --prefer-online --fetch-retries=0 2>/dev/null)" &&
+              [[ "$published" == "$version" ]]; then
+              echo "$spec is now public. Verifying the existing release."
+              exit 0
+            fi
+            {
+              printf '### npm release awaiting approval\n\n'
+              printf '`%s` is already staged. Review it with `npm stage list %s` while signed in as a maintainer, then run `npm stage approve <stage-id>` and rerun this workflow.\n' "$spec" "$name"
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::$spec is staged. Approve the existing release on npm before rerunning."
+            exit 1
           elif [[ "$publish_log" == *"You cannot publish over the previously published versions: $version."* ]]; then
             echo "$spec is already registered. Waiting for the public release before verifying it."
           else
@@ -85,7 +97,7 @@ jobs:
             sleep 5
           done
           if [[ "$installed" != true ]]; then
-            echo "::error::npm install could not retrieve $name@$version from the public registry."
+            echo "::error::npm install could not retrieve $name@$version from the public registry. If the release is staged, approve it on npm and rerun this workflow."
             exit 1
           fi
           test -f "node_modules/$name/dist/index.html"
