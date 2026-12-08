@@ -1,0 +1,9 @@
+{
+    "servers": {
+        "fluentui-docs": {
+            "type": "stdio",
+            "command": "fluentui-mcp",
+            "args": ["v9"]
+        }
+    }
+}
