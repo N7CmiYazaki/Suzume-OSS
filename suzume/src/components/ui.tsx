@@ -18,8 +18,8 @@ export function Field({ label, hint, children }: {
   );
 }
 
-export function Modal({ title, onClose, children, footer }: {
-  title: string; onClose: () => void; children: ReactNode; footer?: ReactNode;
+export function Modal({ title, onClose, children, footer, variant = "dialog" }: {
+  title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; variant?: "dialog" | "drawer";
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -39,7 +39,7 @@ export function Modal({ title, onClose, children, footer }: {
     };
   }, []);
   return (
-    <dialog className="modal" ref={ref} aria-labelledby={titleId}
+    <dialog className={variant === "drawer" ? "modal detail-drawer" : "modal"} ref={ref} aria-labelledby={titleId}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -54,12 +54,14 @@ export function Modal({ title, onClose, children, footer }: {
   );
 }
 
-export function StatusBadge({ tone = "neutral", children }: {
-  tone?: "neutral" | "success" | "warning";
+export function StatusBadge({ tone, children }: {
+  tone?: "neutral" | "success" | "warning" | "error";
   children: ReactNode;
 }) {
-  return <span className="status-badge" data-tone={tone}>{children}</span>;
+  return <span className={tone ? "status-badge" : "status-badge attribute-badge"} data-tone={tone}>{children}</span>;
 }
+
+export const notificationIcons = { warning: "shieldWarning", success: "check", error: "x", info: "info" } as const;
 
 export function InfoBar({ tone, title, children, action }: {
   tone: "warning" | "success" | "error" | "info";
@@ -67,11 +69,10 @@ export function InfoBar({ tone, title, children, action }: {
   children: ReactNode;
   action?: ReactNode;
 }) {
-  const icons = { warning: "shieldWarning", success: "check", error: "x", info: "info" } as const;
   return (
     <div className={`info-bar info-bar-${tone}`}>
       <div className="info-message" role={tone === "error" ? "alert" : "status"}>
-        <FluentIcon name={icons[tone]} />
+        <FluentIcon name={notificationIcons[tone]} />
         <div><strong>{title}</strong><p>{children}</p></div>
       </div>
       {action}
@@ -81,12 +82,11 @@ export function InfoBar({ tone, title, children, action }: {
 
 export function Flashbar() {
   const store = useStore();
-  const icons = { success: "check", error: "x", warning: "shieldWarning", info: "info" } as const;
   return (
     <div className="flashbar" aria-live="polite" aria-relevant="additions">
       {store.flashes.map((flash) => (
         <div className={`flash flash-${flash.kind}`} key={flash.id}>
-          <FluentIcon name={icons[flash.kind]} />
+          <FluentIcon name={notificationIcons[flash.kind]} />
           <span>{flash.text}</span>
           <button className="icon-btn sm" onClick={() => store.dismissFlash(flash.id)} aria-label="閉じる">
             <FluentIcon name="x" />

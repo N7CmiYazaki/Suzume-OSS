@@ -17,26 +17,34 @@ export function UsersScreen() {
   const [busy, setBusy] = useState(false);
   const [disableError, setDisableError] = useState("");
   const [saveError, setSaveError] = useState("");
-  const [query, setQuery] = useState("");
   const filters = new URLSearchParams(store.routeQuery);
+  const query = filters.get("q") ?? "";
+  const detailId = filters.get("user");
   const roleFilter = filters.get("role") ?? "";
   const totpFilter = filters.get("totp") ?? "";
-  const changeFilter = (key: string, value: string) => {
+  const changeFilter = (key: string, value: string, replace = false) => {
     if (value) filters.set(key, value);
     else filters.delete(key);
-    store.navigate(filters.size ? `users?${filters}` : "users");
+    store.navigate(filters.size ? `users?${filters}` : "users", replace);
   };
   const [statusFilter, setStatusFilter] = useState("");
   const apiActive = apiConfigured() && store.auth?.mode === "api";
   const token = store.auth?.accessToken ?? "";
+  const [loadedToken, setLoadedToken] = useState<string>();
+  const accounts = !apiActive || loadedToken === token ? store.users : [];
+  const detailUser = accounts.find((user) => user.id === detailId);
 
   useEffect(() => {
     if (!apiActive || !store.canAdmin) return;
     let cancelled = false;
     void api.listUsers(token).then((result) => {
       if (cancelled) return;
-      if (result.ok) store.setUsers(result.data.map(toUser));
-      else store.flash("error", result.error.message);
+      if (result.ok) {
+        store.setUsers(result.data.map(toUser));
+        setLoadedToken(token);
+      } else {
+        store.flash("error", result.error.message);
+      }
     });
     return () => { cancelled = true; };
   }, [apiActive, store.canAdmin, token]);
@@ -109,7 +117,7 @@ export function UsersScreen() {
   }
 
   const search = query.trim().toLowerCase();
-  const visibleUsers = store.users.filter((user) =>
+  const visibleUsers = accounts.filter((user) =>
     (user.email.toLowerCase().includes(search) || user.id.toLowerCase().includes(search)) &&
     (!roleFilter || user.role === roleFilter) &&
     (!statusFilter || user.status === statusFilter) &&
@@ -132,7 +140,7 @@ export function UsersScreen() {
           <label className="collection-search">
             <FluentIcon name="search" />
             <input type="search" aria-label="ユーザーを検索" placeholder="メールアドレスまたは ID"
-              value={query} onChange={(event) => setQuery(event.target.value)} />
+              value={query} onChange={(event) => changeFilter("q", event.target.value, true)} />
           </label>
           <select aria-label="ロールで絞り込む" value={roleFilter} onChange={(event) => changeFilter("role", event.target.value)}>
             <option value="">すべてのロール</option>
@@ -158,7 +166,7 @@ export function UsersScreen() {
               </td></tr>}
               {visibleUsers.map((user) => (
               <tr role="row" key={user.id}>
-                <td role="cell" className="user-identity"><span className="user-cell"><Avatar email={user.email} /><span><strong>{user.email}</strong><em>{user.id}</em></span></span></td>
+                <td role="cell" className="user-identity"><span className="user-cell"><Avatar email={user.email} /><span><button className="user-detail-link" aria-haspopup="dialog" onClick={() => changeFilter("user", user.id)}>{user.email}</button><em>{user.id}</em></span></span></td>
                 <td role="cell"><span className="user-field-label">ロール</span><select value={user.role} disabled={busy || !store.canManageUsers || user.email === store.auth?.email}
                   aria-label={`${user.email} のロール`} onChange={(event) => void changeRole(user, event.target.value as Role)}>
                     {ROLES.map((role) => <option value={role} key={role}>{role} — {ROLE_LABEL[role]}</option>)}
@@ -173,7 +181,7 @@ export function UsersScreen() {
                   </label>
                 )) : "—"}</td>
                 <td role="cell"><span className="user-field-label">TOTP</span><StatusBadge tone={user.totpEnabled ? "success" : "warning"}>{user.totpEnabled ? "登録済み" : "未登録"}</StatusBadge></td>
-                <td role="cell"><span className="user-field-label">状態</span><StatusBadge tone={user.status === "active" ? "success" : "neutral"}>{user.status === "active" ? "有効" : "無効"}</StatusBadge></td>
+                <td role="cell"><span className="user-field-label">状態</span><StatusBadge tone={user.status === "active" ? "success" : "error"}>{user.status === "active" ? "有効" : "無効"}</StatusBadge></td>
                 <td role="cell" className="actions-col"><span className="user-field-label">操作</span>
                   <div className="row-btns">
                     {!apiActive && <button className="icon-btn" title="パスワードを再設定" disabled={!store.canManageUsers}
@@ -187,10 +195,23 @@ export function UsersScreen() {
             ))}</tbody>
           </table>
         </div>
-        <div className="collection-footer" role="status">{visibleUsers.length} 件 / 全 {store.users.length} 件</div>
+        <div className="collection-footer" role="status">{visibleUsers.length} 件 / 全 {accounts.length} 件</div>
       </div>
 
       {!store.canManageUsers && <p className="modal-note">ユーザーの作成・ロール変更・停止には「ユーザー管理」権限が必要です。</p>}
+
+      {detailUser && <Modal title="ユーザーの詳細" variant="drawer" onClose={() => changeFilter("user", "", true)}>
+        <div className="account-summary"><Avatar email={detailUser.email} size={32} />
+          <strong>{detailUser.email}</strong>
+        </div>
+        <dl className="account-details">
+          <div><dt>ユーザー ID</dt><dd>{detailUser.id}</dd></div>
+          <div><dt>ロール</dt><dd><StatusBadge>{ROLE_LABEL[detailUser.role]}</StatusBadge></dd></div>
+          <div><dt>追加権限</dt><dd>{detailUser.permissions.map((permission) => PERMISSION_LABEL[permission]).join("、") || "なし"}</dd></div>
+          <div><dt>TOTP</dt><dd><StatusBadge tone={detailUser.totpEnabled ? "success" : "warning"}>{detailUser.totpEnabled ? "登録済み" : "未登録"}</StatusBadge></dd></div>
+          <div><dt>状態</dt><dd><StatusBadge tone={detailUser.status === "active" ? "success" : "error"}>{detailUser.status === "active" ? "有効" : "無効"}</StatusBadge></dd></div>
+        </dl>
+      </Modal>}
 
       {resetUser && (
         <Modal title={`${resetUser.email} — パスワード再設定`} onClose={() => setResetUser(null)}

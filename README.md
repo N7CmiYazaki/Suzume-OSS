@@ -1,5 +1,7 @@
 # Suzume
 
+[UI 設計仕様書 v2.0](docs/suzume-ui-v2.0.md)
+
 認証・TOTP・ユーザー管理・権限制御と共通 UI を備えた、管理アプリケーションの開発基盤です。
 
 - [Suzume](./suzume/README.md) は現行版です。Administrator と個別権限を使います。
@@ -100,4 +102,4 @@ curl --fail http://127.0.0.1:8080/ready
 
 ## アイコン
 
-管理コンソールは [Fluent UI System Icons](https://iconify.design/icon-sets/fluent/)（Microsoft、[MIT](https://github.com/microsoft/fluentui-system-icons/blob/main/LICENSE)）を使用します。操作と状態は 16px の Regular、ナビゲーションは 20px の Regular で、選択中は Filled を使います。
+管理コンソールは [Fluent UI System Icons](https://iconify.design/icon-sets/fluent/)（Microsoft、[MIT](https://github.com/microsoft/fluentui-system-icons/blob/main/LICENSE)）を使用します。操作と状態は 16px の Regular、ナビゲーションは 20px の Regular です。

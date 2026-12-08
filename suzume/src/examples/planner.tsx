@@ -84,7 +84,7 @@ function TaskList({ email }: { email: string }) {
 export const plannerScreen: ConsoleScreen = {
   id: "planner",
   label: "Planner サンプル",
-  icon: <FluentNavIcon name="clipboardList" />, selectedIcon: <FluentNavIcon name="clipboardList" selected />,
+  icon: <FluentNavIcon name="clipboardList" />,
   Component: Planner,
   isVisible: (auth) => auth.mode === "demo",
 };

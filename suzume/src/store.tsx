@@ -27,7 +27,7 @@ function loadPersisted<T>(key: string, fallback: T): T {
   }
 }
 
-type ConsoleSession = AuthState & { sessionId: string; activity: ActivityEntry[] };
+type ConsoleSession = AuthState & { sessionId: string; activity: ActivityEntry[]; notifications?: Flash[] };
 
 function loadAuth(): ConsoleSession | null {
   try {
@@ -67,7 +67,7 @@ function readRoute(): string {
 interface Store {
   route: string;
   routeQuery: string;
-  navigate: (screen: string) => void;
+  navigate: (screen: string, replace?: boolean) => void;
   auth: AuthState | null;
   setAuth: Dispatch<SetStateAction<AuthState | null>>;
   activity: ActivityEntry[];
@@ -81,6 +81,7 @@ interface Store {
   canAdmin: boolean;
   canManageUsers: boolean;
   flashes: Flash[];
+  notifications: Flash[];
   flash: (kind: Flash["kind"], text: string) => void;
   dismissFlash: (id: string) => void;
 }
@@ -96,7 +97,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [users, setUsers] = useState<User[]>(() => apiConfigured() ? [] : loadDemoUsers());
   const [theme, setTheme] = useState<"light" | "dark">(() => loadPersisted("theme", "light"));
   const [navDocked, setNavDocked] = useState(() => loadPersisted("navDocked", true));
-  const [flashes, setFlashes] = useState<Flash[]>([]);
+  const [flashes, setFlashes] = useState<(Flash & { sessionId?: string })[]>([]);
 
   useEffect(() => {
     if (auth) sessionStorage.setItem(SESSION_KEY, JSON.stringify(auth));
@@ -133,7 +134,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const flash = (kind: Flash["kind"], text: string) => {
     const id = uid("flash");
-    setFlashes((items) => [...items.filter((item) => item.text !== text), { id, kind, text }].slice(-4));
+    const item = { id, kind, text, sessionId: auth?.sessionId };
+    setFlashes((items) => [...items.filter((entry) => entry.text !== text), item].slice(-4));
+    setSession((session) => {
+      if (!session || session.sessionId !== item.sessionId) return session;
+      const notifications = (session.notifications ?? []).filter((entry) => entry.text !== text);
+      return { ...session, notifications: [{ id, kind, text }, ...notifications].slice(0, 20) };
+    });
     window.setTimeout(() => setFlashes((items) => items.filter((item) => item.id !== id)), 5000);
   };
 
@@ -163,8 +170,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Store>(() => ({
     route,
     routeQuery,
-    navigate: (screen) => {
-      window.location.hash = `/${screen}`;
+    navigate: (screen, replace) => {
+      if (replace) window.history.replaceState(null, "", `#/${screen}`);
+      else window.location.hash = `/${screen}`;
       setLocation(readRoute());
     },
     auth,
@@ -179,7 +187,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setNavDocked,
     canAdmin: auth?.role === "administrator",
     canManageUsers: auth?.role === "administrator" && auth.permissions.includes("manage_users"),
-    flashes,
+    flashes: flashes.filter((item) => item.sessionId === auth?.sessionId),
+    notifications: auth?.notifications ?? [],
     flash,
     dismissFlash: (id) => setFlashes((items) => items.filter((item) => item.id !== id)),
   }), [auth, flashes, navDocked, route, routeQuery, recordActivity, setAuth, theme, users]);

@@ -3,16 +3,22 @@
 :root {
   /* Opaque canvases, navigation and transient surfaces. */
   --pc-surface-1: #ffffff;
-  --pc-surface-2: #fafafa;
-  --pc-frame: #f5f5f5;
-  --pc-surface-3: #f5f5f5;
+  --pc-surface-2: #f3f6f8;
+  --pc-frame: #f8fafc;
+  --pc-surface-3: #edf2f7;
   --pc-overlay: #ffffff;
   --pc-scrim: rgba(0, 0, 0, 0.42);
 
   /* border */
-  --pc-hairline: #e0e0e0;
+  --pc-hairline: #dce3e8;
   --pc-hairline-strong: #bdbdbd;
-  --pc-frame-stroke: #e0e0e0;
+  --pc-frame-stroke: var(--pc-hairline);
+  --pc-nav-hover: #edf2f7;
+  --pc-nav-selected: #e8f3f1;
+  --pc-message-warning: #fff8e6;
+  --pc-message-danger: #fdf1f2;
+  --pc-message-success: #edf7f1;
+  --pc-shadow-card: 0 1px 2px rgb(0 0 0 / 4%);
 
   /* Brand and keyboard focus. */
   --pc-accent: #0f766e;
@@ -27,7 +33,7 @@
   --pc-text-secondary: #424242;
   --pc-text-tertiary: #616161;
   --pc-icon: #737373;
-  --pc-divider: #ebebeb;
+  --pc-divider: #dce3e8;
 
   /* semantic */
   --pc-success: #047857;
@@ -68,8 +74,14 @@
   --pc-type-title: 24px;
   --pc-type-heading: 16px;
   --pc-type-body: 14px;
-  --pc-type-label: 13px;
+  --pc-type-label: 14px;
   --pc-type-caption: 12px;
+  --pc-line-title: 32px;
+  --pc-line-heading: 22px;
+  --pc-line-body: 20px;
+  --pc-line-caption: 16px;
+  --pc-type-metric: 28px;
+  --pc-line-metric: 36px;
 
   /* layout */
   --pc-page-max: 1280px;
@@ -79,8 +91,8 @@
   /* chrome */
   --pc-chrome-h: 48px;
   --pc-cta-h: 48px;
-  --pc-nav-w: 244px;
-  --pc-row-h: 40px;
+  --pc-nav-w: 240px;
+  --pc-row-h: 44px;
 
   /* console derived */
   --pc-shadow-2: 0 8px 28px rgba(0, 0, 0, 0.12);
@@ -88,8 +100,6 @@
 
   color-scheme: light;
 }
-
-[data-density="compact"] { --pc-row-h: 36px; }
 
 html[data-theme="dark"], [data-reader-theme="dark"] {
   --pc-surface-1: #242424;
@@ -101,6 +111,11 @@ html[data-theme="dark"], [data-reader-theme="dark"] {
   --pc-hairline: #3d3d3d;
   --pc-hairline-strong: #666666;
   --pc-frame-stroke: #4a4a4a;
+  --pc-nav-hover: #353535;
+  --pc-nav-selected: #21413e;
+  --pc-message-warning: #382f1c;
+  --pc-message-danger: #3c2729;
+  --pc-message-success: #24372d;
   --pc-accent: #71d0c4;
   --pc-accent-hover: #a3e8dd;
   --pc-accent-text: #a3e8dd;

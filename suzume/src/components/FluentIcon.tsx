@@ -1,4 +1,5 @@
 import { Icon } from "@iconify/react";
+import alert from "@iconify-icons/fluent/alert-16-regular";
 import arrowLeft from "@iconify-icons/fluent/arrow-left-16-regular";
 import check from "@iconify-icons/fluent/checkmark-circle-16-regular";
 import copy from "@iconify-icons/fluent/copy-16-regular";
@@ -32,15 +33,12 @@ import shieldWarning from "@iconify-icons/fluent/shield-error-16-regular";
 import info from "@iconify-icons/fluent/info-16-regular";
 import layoutDashboard from "@iconify-icons/fluent/grid-16-regular";
 import layoutDashboardRegular from "@iconify-icons/fluent/grid-20-regular";
-import layoutDashboardFilled from "@iconify-icons/fluent/grid-20-filled";
 import usersRegular from "@iconify-icons/fluent/people-20-regular";
-import usersFilled from "@iconify-icons/fluent/people-20-filled";
 import shieldCheckRegular from "@iconify-icons/fluent/shield-checkmark-20-regular";
-import shieldCheckFilled from "@iconify-icons/fluent/shield-checkmark-20-filled";
 import clipboardListRegular from "@iconify-icons/fluent/clipboard-task-20-regular";
-import clipboardListFilled from "@iconify-icons/fluent/clipboard-task-20-filled";
 
 const icons = {
+  alert,
   arrowLeft,
   check,
   copy,
@@ -76,17 +74,16 @@ const icons = {
 };
 
 const navIcons = {
-  layoutDashboard: { regular: layoutDashboardRegular, filled: layoutDashboardFilled },
-  users: { regular: usersRegular, filled: usersFilled },
-  shieldCheck: { regular: shieldCheckRegular, filled: shieldCheckFilled },
-  clipboardList: { regular: clipboardListRegular, filled: clipboardListFilled },
+  layoutDashboard: layoutDashboardRegular,
+  users: usersRegular,
+  shieldCheck: shieldCheckRegular,
+  clipboardList: clipboardListRegular,
 };
 
 export function FluentIcon({ name }: { name: keyof typeof icons }) {
   return <Icon className="fluent-icon" icon={icons[name]} width={16} height={16} aria-hidden="true" focusable="false" />;
 }
 
-export function FluentNavIcon({ name, selected = false }: { name: keyof typeof navIcons; selected?: boolean }) {
-  const variant = selected ? "filled" : "regular";
-  return <Icon className="fluent-icon" icon={navIcons[name][variant]} width={20} height={20} aria-hidden="true" focusable="false" />;
+export function FluentNavIcon({ name }: { name: keyof typeof navIcons }) {
+  return <Icon className="fluent-icon" icon={navIcons[name]} width={20} height={20} aria-hidden="true" focusable="false" />;
 }

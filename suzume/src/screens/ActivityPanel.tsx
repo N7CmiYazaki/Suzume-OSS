@@ -10,10 +10,17 @@ const groups = [...new Set(Object.values(activityTypes).map(({ group }) => group
 const pageSize = 5;
 
 export function ActivityPanel() {
-  const { activity } = useStore();
+  const { activity, routeQuery, navigate } = useStore();
+  const params = new URLSearchParams(routeQuery);
+  const query = params.get("activity") ?? "";
   const [group, setGroup] = useState("");
   const [limit, setLimit] = useState(pageSize);
-  const filtered = activity.filter((event) => !group || activityTypes[event.type].group === group);
+  const selectedGroup = query ? "" : group;
+  const filtered = activity.filter(({ type, actor }) => {
+    const event = activityTypes[type];
+    return (!selectedGroup || event.group === selectedGroup) &&
+      `${event.label} ${event.group} ${event.result} ${actor}`.toLowerCase().includes(query.toLowerCase());
+  });
   const visible = filtered.slice(0, limit);
 
   return (
@@ -21,7 +28,8 @@ export function ActivityPanel() {
       <header className="dashboard-panel-head">
         <h2 id="activity-title"><FluentIcon name="history" />最近のアクティビティ</h2>
         <label className="activity-filter">
-          <select aria-label="履歴の種類" value={group} onChange={(event) => {
+          <select aria-label="履歴の種類" value={selectedGroup} onChange={(event) => {
+            if (query) navigate("overview", true);
             setGroup(event.target.value);
             setLimit(pageSize);
           }}>
@@ -31,6 +39,10 @@ export function ActivityPanel() {
           <FluentIcon name="chevronDown" />
         </label>
       </header>
+      {query && <div className="activity-query">
+        <span>検索条件「{query}」</span>
+        <button className="text-btn" onClick={() => navigate("overview")}>検索を解除</button>
+      </div>}
       <table className="activity-table" aria-labelledby="activity-title">
         <thead><tr><th scope="col">操作<span className="inline-actor"> / 実行者</span></th><th scope="col" className="actor-column">実行者</th><th scope="col">日時</th><th scope="col">結果</th></tr></thead>
         <tbody>

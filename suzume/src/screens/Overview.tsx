@@ -77,7 +77,7 @@ export function Overview() {
     <div className="screen overview-screen">
       <header className="page-head overview-header">
         <div className="overview-heading"><h1>管理ダッシュボード</h1>
-          <StatusBadge>{demo ? "デモモード" : "API モード"}</StatusBadge>
+          <StatusBadge tone="neutral">{demo ? "デモモード" : "API モード"}</StatusBadge>
         </div>
         <InviteUserButton disabled={Boolean(apiToken) && !ready && !failed} />
       </header>
@@ -89,10 +89,9 @@ export function Overview() {
         }}>再試行</button>}>
         API への接続を確認し、もう一度お試しください。
       </InfoBar>}
-      {canAdmin && ready && total > 0 && (
-        <InfoBar tone={missing ? "warning" : "success"}
-          title={missing ? "要対応：二要素認証" : "二要素認証の登録完了"}
-          action={missing > 0 && <a className="check-link" href="#/users?totp=missing">
+      {canAdmin && ready && missing > 0 && (
+        <InfoBar tone="warning" title="要対応：二要素認証"
+          action={<a className="check-link" href="#/users?totp=missing">
             未登録アカウントを確認<FluentIcon name="arrowRight" />
           </a>}>
           {enrollmentNote}
@@ -126,7 +125,7 @@ export function Overview() {
           </>}
           <MetricCard label="ロール" icon="layers">
             <div className="metric-main"><strong className="metric-value">{ROLES.length}</strong></div>
-            <div className="role-tags">{ROLES.map((role) => <span key={role}>{tagLabels[role]}</span>)}</div>
+            <div className="role-tags">{ROLES.map((role) => <StatusBadge key={role}>{tagLabels[role]}</StatusBadge>)}</div>
           </MetricCard>
           <MetricCard label="現在のロール" icon="userRound">
             <div className="metric-main"><StatusBadge>{ROLE_LABEL[auth.role]}</StatusBadge></div>
