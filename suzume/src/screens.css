@@ -51,7 +51,6 @@
   border: 1px solid var(--pc-hairline);
   border-radius: var(--pc-r-md);
   background: var(--pc-surface-1);
-  box-shadow: var(--pc-shadow-1);
 }
 .login-brand { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
 .login-brand h1 { font-size: 22px; letter-spacing: normal; }
@@ -96,7 +95,8 @@
 }
 .input-affix:focus-within {
   border-color: var(--pc-accent);
-  box-shadow: 0 0 0 3px var(--pc-accent-soft);
+  outline: 2px solid var(--pc-focus-ring);
+  outline-offset: 1px;
 }
 .input-affix input {
   min-width: 0;
@@ -134,8 +134,8 @@
 .totp-input.wide { font-size: 18px; letter-spacing: .2em; }
 .totp-input:focus {
   border-color: var(--pc-accent);
-  outline: none;
-  box-shadow: 0 0 0 3px var(--pc-accent-soft);
+  outline: 2px solid var(--pc-focus-ring);
+  outline-offset: 1px;
 }
 .otp-box {
   display: flex;

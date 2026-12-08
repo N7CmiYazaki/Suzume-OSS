@@ -1,6 +1,7 @@
 import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { api, toUser } from "../api/client";
 import { InviteUserButton } from "../components/InviteUserButton";
+import { InfoBar } from "../components/ui";
 import { SolarIcon } from "../components/SolarIcon";
 import { useStore } from "../store";
 import { ROLE_LABEL, ROLES } from "../types";
@@ -37,6 +38,7 @@ export function Overview() {
   const apiToken = auth?.mode === "api" && canAdmin ? auth.accessToken : undefined;
   const [loadedToken, setLoadedToken] = useState<string>();
   const [failedToken, setFailedToken] = useState<string>();
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     if (!apiToken) return;
@@ -52,7 +54,7 @@ export function Overview() {
       }
     });
     return () => { cancelled = true; };
-  }, [apiToken, setUsers]);
+  }, [apiToken, retry, setUsers]);
 
   if (!auth) return null;
   const demo = auth.mode === "demo";
@@ -82,6 +84,23 @@ export function Overview() {
         <InviteUserButton disabled={Boolean(apiToken) && !ready && !failed} />
       </header>
 
+      {canAdmin && failed && <InfoBar tone="error" title="ユーザーの集計を取得できませんでした"
+        action={<button className="btn secondary" onClick={() => {
+          setFailedToken(undefined);
+          setRetry((attempt) => attempt + 1);
+        }}>再試行</button>}>
+        API への接続を確認し、もう一度お試しください。
+      </InfoBar>}
+      {canAdmin && ready && total > 0 && (
+        <InfoBar tone={missing ? "warning" : "success"}
+          title={missing ? "要対応：二要素認証" : "二要素認証の登録完了"}
+          action={missing > 0 && <a className="check-link" href="#/users?totp=missing">
+            未登録アカウントを確認<SolarIcon name="arrowRight" size={16} />
+          </a>}>
+          {enrollmentNote}
+        </InfoBar>
+      )}
+
       <section aria-labelledby="summary-title">
         <header className="summary-head">
           <h2 id="summary-title">アカウントの概要</h2>
@@ -100,7 +119,7 @@ export function Overview() {
               <div className="metric-main"><strong className="metric-value">{ready ? enrolled : "—"}
                 {ready && <small> / {total}</small>}</strong>
                 {ready && total > 0 && <span className={`status-pill ${missing ? "caution" : "positive"}`}>
-                  <i aria-hidden="true" />{missing ? "未設定あり" : "全員登録済み"}</span>}
+                  <SolarIcon name={missing ? "shieldWarning" : "check"} size={14} />{missing ? "未設定あり" : "全員登録済み"}</span>}
               </div>
               {ready && total > 0 ? <div className="coverage">
                 <progress value={enrolled} max={total} aria-label="TOTP 登録率" /><span>{coverage}%</span>
@@ -116,7 +135,6 @@ export function Overview() {
             <small className="metric-note account-email" title={auth.email}>{auth.email}</small>
           </MetricCard>
         </dl>
-        {canAdmin && failed && <p className="login-error" role="alert">ユーザーの集計を取得できませんでした。</p>}
       </section>
 
       <div className="operations-grid">
@@ -124,15 +142,15 @@ export function Overview() {
         <section className="dashboard-panel security-panel" aria-labelledby="security-title">
           <header className="dashboard-panel-head"><h2 id="security-title"><SolarIcon name="shieldCheck" size={19} />セキュリティチェック</h2></header>
           <ul>
-            {canAdmin && <SecurityCheck icon={ready && missing ? "shieldWarning" : "keyRound"}
+            {canAdmin && <SecurityCheck icon={ready && total ? (missing ? "shieldWarning" : "check") : "keyRound"}
               tone={ready && total ? (missing ? "caution" : "positive") : "neutral"} title="二要素認証の登録"
               href={ready && missing ? "#/users?totp=missing" : "#/users"} link={ready && missing ? "未登録ユーザーを確認" : "ユーザー一覧を確認"}>
               {enrollmentNote}
             </SecurityCheck>}
-            {canAdmin ? <SecurityCheck icon="keyRound" tone="indigo" title="管理者権限の棚卸し"
+            {canAdmin ? <SecurityCheck icon="keyRound" tone="accent" title="管理者権限の棚卸し"
               href="#/users?role=administrator" link="管理者を確認">
               {ready ? `対象の管理者アカウントは ${admins} 件です。` : "管理者に付与された追加権限を確認できます。"}
-            </SecurityCheck> : <SecurityCheck icon="shieldCheck" tone="indigo" title="自分のアクセス権"
+            </SecurityCheck> : <SecurityCheck icon="shieldCheck" tone="accent" title="自分のアクセス権"
               href="#/roles" link="ロールと権限を確認">
               {ROLE_LABEL[auth.role]} に許可されている操作を確認できます。
             </SecurityCheck>}

@@ -18,15 +18,15 @@ export interface ConsoleScreen {
 }
 
 const coreScreens: readonly ConsoleScreen[] = [
-  { id: "overview", label: "概要", icon: <SolarIcon name="layoutDashboard" size={16} />, Component: Overview },
+  { id: "overview", label: "概要", icon: <SolarIcon name="layoutDashboard" size={20} />, Component: Overview },
   {
     id: "users",
     label: "ユーザー",
-    icon: <SolarIcon name="users" size={16} />,
+    icon: <SolarIcon name="users" size={20} />,
     Component: UsersScreen,
     isVisible: (auth) => auth.role === "administrator",
   },
-  { id: "roles", label: "ロールと権限", icon: <SolarIcon name="shieldCheck" size={16} />, Component: RolesScreen },
+  { id: "roles", label: "ロールと権限", icon: <SolarIcon name="shieldCheck" size={20} />, Component: RolesScreen },
 ];
 
 function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
@@ -59,7 +59,7 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
 
   const navigate = (id: string) => {
     store.navigate(id);
-    if (mobileNav) document.getElementById("main-content")?.focus();
+    if (mobileNav) requestAnimationFrame(() => document.getElementById("main-content")?.focus());
     setMobileNav(false);
   };
 
@@ -70,6 +70,12 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
       {screen.icon}<span>{screen.label}</span>
     </button>
   ));
+
+  const closeMenu = () => {
+    setMobileNav(false);
+    // The toggle can receive focus after the background stops being inert.
+    requestAnimationFrame(() => document.getElementById("nav-toggle")?.focus());
+  };
 
   const logout = () => {
     if (store.auth?.mode === "api" && store.auth.refreshToken) {
@@ -82,21 +88,17 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
     <div className={`console ${store.navDocked ? "nav-docked" : "nav-flyout"} ${mobileNav ? "nav-open" : ""}`}
       onKeyDown={(event) => {
         if (event.key === "Escape" && mobileNav) {
-          setMobileNav(false);
-          document.getElementById("nav-toggle")?.focus();
+          closeMenu();
         }
       }}>
-      {mobileNav && <button className="nav-scrim" aria-label="ナビゲーションを閉じる" onClick={() => setMobileNav(false)} />}
+      {mobileNav && <div className="nav-scrim" aria-hidden="true" onClick={closeMenu} />}
       <aside className="sidenav" id="console-navigation">
         <div className="nav-header">
           <button className="brand" onClick={() => navigate("overview")}>
             <span className="brand-mark" aria-hidden="true">雀</span><strong>Suzume<span>.</span></strong>
           </button>
           <button className="icon-btn nav-dismiss" id="nav-dismiss" aria-label="ナビゲーションを閉じる"
-            onClick={() => {
-              setMobileNav(false);
-              document.getElementById("nav-toggle")?.focus();
-            }}><SolarIcon name="x" size={18} /></button>
+            onClick={closeMenu}><SolarIcon name="x" size={18} /></button>
         </div>
         <nav aria-label="管理ナビゲーション">
           <div className="nav-group">
@@ -119,7 +121,7 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
         </div>
       </aside>
 
-      <div className="console-body">
+      <div className="console-body" {...(mobileNav ? { inert: "" } : {})}>
         <header className="topbar">
           <button className="icon-btn nav-toggle" id="nav-toggle" aria-label="ナビゲーションを切り替え"
             aria-expanded={compact ? mobileNav : store.navDocked} aria-controls="console-navigation"
@@ -132,6 +134,7 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
               }
             }}>
             {(compact ? mobileNav : store.navDocked) ? <SolarIcon name="panelLeftClose" size={18} /> : <SolarIcon name="panelLeft" size={18} />}
+            <span className="nav-toggle-label">メニュー</span>
           </button>
           <nav className="breadcrumb" aria-label="パンくずリスト">
             <button onClick={() => navigate("overview")}>Suzume</button>

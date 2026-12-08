@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { SolarIcon } from "../components/SolarIcon";
 import { api, apiConfigured, toUser } from "../api/client";
 import { InviteUserButton } from "../components/InviteUserButton";
-import { Avatar, Field, Modal } from "../components/ui";
+import { Avatar, Field, InfoBar, Modal } from "../components/ui";
 import { useStore } from "../store";
 import { PERMISSION_LABEL, ROLE_LABEL, ROLES, type Permission, type Role, type User } from "../types";
 import { sha256Hex } from "../util";
@@ -15,6 +15,8 @@ export function UsersScreen() {
   const [newPassword, setNewPassword] = useState("");
   const [disableUser, setDisableUser] = useState<User | null>(null);
   const [busy, setBusy] = useState(false);
+  const [disableError, setDisableError] = useState("");
+  const [saveError, setSaveError] = useState("");
   const [query, setQuery] = useState("");
   const filters = new URLSearchParams(store.routeQuery);
   const roleFilter = filters.get("role") ?? "";
@@ -45,9 +47,10 @@ export function UsersScreen() {
 
   const changeRole = async (user: User, role: Role) => {
     if (!store.canManageUsers) return;
+    setSaveError("");
     if (apiActive) {
       const result = await api.updateUser(user.id, { role }, token);
-      if (!result.ok) return store.flash("error", result.error.message);
+      if (!result.ok) return setSaveError(result.error.message);
       patchUser(user.id, toUser(result.data));
     } else {
       patchUser(user.id, { role, permissions: role === "administrator" ? user.permissions : [] });
@@ -58,6 +61,7 @@ export function UsersScreen() {
 
   const changePermission = async (user: User, permission: Permission, enabled: boolean) => {
     if (!store.canManageUsers || user.role !== "administrator" || user.email === store.auth?.email) return;
+    setSaveError("");
     const permissions = enabled
       ? [...user.permissions, permission]
       : user.permissions.filter((item) => item !== permission);
@@ -65,7 +69,7 @@ export function UsersScreen() {
     if (apiActive) {
       const result = await api.updateUser(user.id, { permissions }, token);
       setBusy(false);
-      if (!result.ok) return store.flash("error", result.error.message);
+      if (!result.ok) return setSaveError(result.error.message);
       patchUser(user.id, toUser(result.data));
     } else {
       patchUser(user.id, { permissions });
@@ -77,11 +81,12 @@ export function UsersScreen() {
 
   const confirmDisable = async () => {
     if (!disableUser) return;
+    setDisableError("");
     setBusy(true);
     if (apiActive) {
       const result = await api.disableUser(disableUser.id, token);
       setBusy(false);
-      if (!result.ok) return store.flash("error", result.error.message);
+      if (!result.ok) return setDisableError(result.error.message);
     } else {
       setBusy(false);
     }
@@ -119,6 +124,9 @@ export function UsersScreen() {
         <InviteUserButton />
       </div>
 
+      {saveError && <InfoBar tone="error" title="変更を保存できませんでした">
+        {saveError} 設定を確認し、もう一度操作してください。
+      </InfoBar>}
       <div className="collection">
         <div className="collection-toolbar">
           <label className="collection-search">
@@ -141,21 +149,21 @@ export function UsersScreen() {
             <option value="disabled">無効</option>
           </select>
         </div>
-        <div className="table-scroll" tabIndex={0} role="region" aria-label="ユーザー一覧">
-          <table className="data-table users-table">
-            <thead><tr><th>ユーザー</th><th>ロール</th><th>追加権限</th><th>TOTP</th><th>状態</th><th className="actions-col">操作</th></tr></thead>
-            <tbody>
-              {visibleUsers.length === 0 && <tr><td className="table-empty" colSpan={6}>
+        <div className="table-scroll" role="region" aria-label="ユーザー一覧">
+          <table className="data-table users-table" role="table" aria-label="ユーザー一覧">
+            <thead role="rowgroup"><tr role="row"><th scope="col">ユーザー</th><th scope="col">ロール</th><th scope="col">追加権限</th><th scope="col">TOTP</th><th scope="col">状態</th><th scope="col" className="actions-col">操作</th></tr></thead>
+            <tbody role="rowgroup">
+              {visibleUsers.length === 0 && <tr role="row"><td role="cell" className="table-empty" colSpan={6}>
                 {search || roleFilter || statusFilter || totpFilter ? "条件に一致するユーザーがいません。" : "表示できるユーザーがいません。"}
               </td></tr>}
               {visibleUsers.map((user) => (
-              <tr key={user.id}>
-                <td><span className="user-cell"><Avatar email={user.email} /><span><strong>{user.email}</strong><em>{user.id}</em></span></span></td>
-                <td><select value={user.role} disabled={busy || !store.canManageUsers || user.email === store.auth?.email}
+              <tr role="row" key={user.id}>
+                <td role="cell" className="user-identity"><span className="user-cell"><Avatar email={user.email} /><span><strong>{user.email}</strong><em>{user.id}</em></span></span></td>
+                <td role="cell"><span className="user-field-label">ロール</span><select value={user.role} disabled={busy || !store.canManageUsers || user.email === store.auth?.email}
                   aria-label={`${user.email} のロール`} onChange={(event) => void changeRole(user, event.target.value as Role)}>
                     {ROLES.map((role) => <option value={role} key={role}>{role} — {ROLE_LABEL[role]}</option>)}
                   </select></td>
-                <td>{user.role === "administrator" ? permissions.map((permission) => (
+                <td role="cell"><span className="user-field-label">追加権限</span>{user.role === "administrator" ? permissions.map((permission) => (
                   <label key={permission}>
                     <input type="checkbox" checked={user.permissions.includes(permission)}
                       aria-label={`${user.email} の${PERMISSION_LABEL[permission]}権限`}
@@ -164,15 +172,15 @@ export function UsersScreen() {
                     {PERMISSION_LABEL[permission]}
                   </label>
                 )) : "—"}</td>
-                <td><span className={`chip ${user.totpEnabled ? "ok" : "warning"}`}>{user.totpEnabled ? "登録済み" : "未登録"}</span></td>
-                <td><span className={`chip ${user.status === "active" ? "ok" : "danger-chip"}`}>{user.status === "active" ? "有効" : "無効"}</span></td>
-                <td className="actions-col">
+                <td role="cell"><span className="user-field-label">TOTP</span><span className={`chip ${user.totpEnabled ? "ok" : "warning"}`}><SolarIcon name={user.totpEnabled ? "check" : "shieldWarning"} size={16} />{user.totpEnabled ? "登録済み" : "未登録"}</span></td>
+                <td role="cell"><span className="user-field-label">状態</span><span className={`chip ${user.status === "active" ? "ok" : "danger-chip"}`}><SolarIcon name={user.status === "active" ? "check" : "x"} size={16} />{user.status === "active" ? "有効" : "無効"}</span></td>
+                <td role="cell" className="actions-col"><span className="user-field-label">操作</span>
                   <div className="row-btns">
                     {!apiActive && <button className="icon-btn" title="パスワードを再設定" disabled={!store.canManageUsers}
                       onClick={() => { setResetUser(user); setNewPassword(""); }}><SolarIcon name="keyRound" size={15} /></button>}
                     <button className="icon-btn danger" title="ユーザーを無効化"
                       disabled={!store.canManageUsers || user.email === store.auth?.email || user.status === "disabled"}
-                      onClick={() => setDisableUser(user)}><SolarIcon name="trash2" size={15} /></button>
+                      onClick={() => { setDisableError(""); setDisableUser(user); }}><SolarIcon name="trash2" size={15} /></button>
                   </div>
                 </td>
               </tr>
@@ -202,6 +210,7 @@ export function UsersScreen() {
         <Modal title="ユーザーを無効化" onClose={() => setDisableUser(null)}
           footer={<><button className="btn secondary" onClick={() => setDisableUser(null)}>キャンセル</button>
             <button className="btn danger" disabled={busy} onClick={() => void confirmDisable()}><SolarIcon name="trash2" size={14} />無効化する</button></>}>
+          {disableError && <InfoBar tone="error" title="無効化できませんでした">{disableError} もう一度お試しください。</InfoBar>}
           <p>{disableUser.email} を無効化します。ログインできなくなり、APIモードでは既存セッションも失効します。</p>
         </Modal>
       )}

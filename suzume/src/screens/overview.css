@@ -2,7 +2,7 @@
   container-type: inline-size;
   font-variant-numeric: tabular-nums;
 }
-.overview-screen .overview-header { align-items: center; margin-bottom: 26px; }
+.overview-screen .overview-header { align-items: center; margin-bottom: 18px; }
 .overview-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 .overview-heading h1 { letter-spacing: -.025em; }
 .status-pill {
@@ -22,10 +22,10 @@
 .overview-screen .positive { background: var(--pc-success-soft); color: var(--pc-success); }
 .overview-screen .caution { background: var(--pc-warning-soft); color: var(--pc-warning); }
 .overview-screen .neutral { background: var(--pc-surface-2); color: var(--pc-text-secondary); }
-.overview-screen .indigo { background: var(--pc-accent-soft); color: var(--pc-accent-text); }
+.overview-screen .accent { background: var(--pc-accent-soft); color: var(--pc-accent-text); }
 .summary-head, .dashboard-panel-head, .activity-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .summary-head { margin-bottom: 11px; }
-.summary-head h2, .dashboard-panel-head h2 { font-size: 14px; font-weight: 600; }
+.summary-head h2, .dashboard-panel-head h2 { font-size: var(--pc-type-heading); font-weight: 600; }
 .summary-date { display: inline-flex; align-items: center; gap: 6px; color: var(--pc-text-tertiary); font-size: 11.5px; }
 .metric-grid, .operations-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 0; }
 .metric-card, .dashboard-panel {
@@ -33,7 +33,6 @@
   border: 1px solid var(--pc-hairline);
   border-radius: var(--pc-r-md);
   background: var(--pc-surface-1);
-  box-shadow: var(--pc-shadow-1);
 }
 .metric-card { display: flex; flex-direction: column; padding: 15px clamp(14px, 1.6cqi, 20px); }
 .metric-card dt { display: flex; align-items: center; justify-content: space-between; gap: 6px; color: var(--pc-text-secondary); font-size: 12px; font-weight: 500; }
