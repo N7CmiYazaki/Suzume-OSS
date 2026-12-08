@@ -45,6 +45,16 @@ npm run dev
 
 既存のプロジェクトへの導入では、展開先にまだ存在しないディレクトリを指定します。
 
+### 既存の npm インストールを自動更新する
+
+`0.2.0` をインストール済みのプロジェクトでは、`package.json` があるディレクトリで次を一度実行します。
+
+```sh
+npm pkg set 'scripts.suzume:latest=npm install @mgtc.jp/suzume@latest --prefer-online && suzume'
+```
+
+以降は `npm run suzume:latest` で起動します。実行時に npm の `latest` を確認し、必要に応じてインストール済みの Suzume とロックファイルを更新してからデモを起動します。すぐに更新だけ行う場合は `npm install @mgtc.jp/suzume@latest` を使います。展開済みのアプリは独立したソースとして管理し、新版を取り込む場合は別のディレクトリへ展開して必要な変更を反映します。
+
 ## API プロジェクトを作る
 
 npm パッケージをインストールしたディレクトリで、展開先に新しいディレクトリ名を指定します。言語の既定値は Rust です。
