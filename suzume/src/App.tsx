@@ -5,7 +5,7 @@ import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { FluentIcon, FluentNavIcon } from "./components/FluentIcon";
 import { ConsoleSearch } from "./components/ConsoleSearch";
 import { api } from "./api/client";
-import { Avatar, Flashbar, Modal, notificationIcons } from "./components/ui";
+import { Avatar, Flashbar, Modal, StatusBadge, notificationIcons } from "./components/ui";
 import { LoginScreen } from "./screens/Login";
 import { Overview } from "./screens/Overview";
 import { RolesScreen } from "./screens/Roles";
@@ -164,6 +164,7 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
             <a href="#/overview">ホーム</a><FluentIcon name="chevronRight" />
             <span aria-current="page">{activeScreen.label}</span>
           </nav>
+          {auth.mode === "demo" && <StatusBadge tone="neutral">公開デモ</StatusBadge>}
         </div>
         <Flashbar />
         <ActiveScreen key={activeScreen.id} />
@@ -184,7 +185,10 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
         ))}</ul> : <p>現在の通知はありません。</p>}
       </Modal>}
       {headerPanel === "account" && <Modal title="アカウント" onClose={closePanel}
-        footer={<Button className="btn secondary" onClick={logout}><FluentIcon name="logOut" />ログアウト</Button>}>
+        footer={auth.mode === "demo"
+          ? <Button onClick={() => window.location.reload()}>デモを初期状態に戻す</Button>
+          : <Button className="btn secondary" onClick={logout}><FluentIcon name="logOut" />ログアウト</Button>}>
+        {auth.mode === "demo" && <p>変更はこのタブ内だけに反映され、再読み込みで消えます。</p>}
         <div className="account-summary"><Avatar email={auth.email} size={32} />
           <div><strong>{auth.email}</strong><em>{ROLE_LABEL[auth.role]}</em></div>
         </div>

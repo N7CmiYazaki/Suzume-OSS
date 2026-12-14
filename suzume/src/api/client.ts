@@ -29,6 +29,10 @@ async function request<T>(
   body?: unknown,
   token?: string,
 ): Promise<ApiResult<T>> {
+  // Public Pages must never send demo inputs or session data to a backend.
+  if (import.meta.env.VITE_PUBLIC_DEMO === "true") {
+    return { ok: false, error: { code: "DEMO", message: "公開デモでは API を使用できません。", request_id: "local" } };
+  }
   try {
     const response = await fetch(`${API_URL}${path}`, {
       method,

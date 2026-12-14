@@ -58,7 +58,7 @@ export function Overview() {
   }, [apiToken, retry, setUsers]);
 
   if (!auth) return null;
-  const ready = (apiToken !== undefined && loadedToken === apiToken);
+  const ready = auth.mode === "demo" || (apiToken !== undefined && loadedToken === apiToken);
   const failed = apiToken !== undefined && failedToken === apiToken;
   const total = users.length;
   const active = users.filter((user) => user.status === "active").length;

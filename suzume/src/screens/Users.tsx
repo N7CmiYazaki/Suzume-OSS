@@ -29,7 +29,8 @@ export function UsersScreen() {
   const filtered = Boolean(query || roleFilter || totpFilter || statusFilter);
   const token = store.auth?.accessToken ?? "";
   const [loadedToken, setLoadedToken] = useState<string>();
-  const accounts = loadedToken === token ? store.users : [];
+  const demo = store.auth?.mode === "demo";
+  const accounts = demo || loadedToken === token ? store.users : [];
   const detailUser = accounts.find((user) => user.id === detailId);
 
   useEffect(() => {
@@ -54,9 +55,13 @@ export function UsersScreen() {
   const changeRole = async (user: User, role: Role) => {
     if (!store.canManageUsers) return;
     setSaveError("");
-    const result = await api.updateUser(user.id, { role }, token);
-    if (!result.ok) return setSaveError(result.error.message);
-    patchUser(user.id, toUser(result.data));
+    if (demo) {
+      patchUser(user.id, { role, permissions: [] });
+    } else {
+      const result = await api.updateUser(user.id, { role }, token);
+      if (!result.ok) return setSaveError(result.error.message);
+      patchUser(user.id, toUser(result.data));
+    }
     store.recordActivity("roleChanged");
     store.flash("success", `${user.email} のロールを ${role} に変更しました`);
   };
@@ -67,11 +72,15 @@ export function UsersScreen() {
     const permissions = enabled
       ? [...user.permissions, permission]
       : user.permissions.filter((item) => item !== permission);
-    setBusy(true);
-    const result = await api.updateUser(user.id, { permissions }, token);
-    setBusy(false);
-    if (!result.ok) return setSaveError(result.error.message);
-    patchUser(user.id, toUser(result.data));
+    if (demo) {
+      patchUser(user.id, { permissions });
+    } else {
+      setBusy(true);
+      const result = await api.updateUser(user.id, { permissions }, token);
+      setBusy(false);
+      if (!result.ok) return setSaveError(result.error.message);
+      patchUser(user.id, toUser(result.data));
+    }
     store.recordActivity("permissionsChanged");
     store.flash("success", `${user.email} の権限を更新しました`);
   };
@@ -79,10 +88,12 @@ export function UsersScreen() {
   const confirmDisable = async () => {
     if (!disableUser) return;
     setDisableError("");
-    setBusy(true);
-    const result = await api.disableUser(disableUser.id, token);
-    setBusy(false);
-    if (!result.ok) return setDisableError(result.error.message);
+    if (!demo) {
+      setBusy(true);
+      const result = await api.disableUser(disableUser.id, token);
+      setBusy(false);
+      if (!result.ok) return setDisableError(result.error.message);
+    }
     patchUser(disableUser.id, { status: "disabled" });
     store.recordActivity("userDisabled");
     store.flash("success", `${disableUser.email} を無効化しました`);
@@ -205,7 +216,7 @@ export function UsersScreen() {
           footer={<><Button className="btn secondary" onClick={() => setDisableUser(null)}>キャンセル</Button>
             <Button className="btn danger" disabled={busy} onClick={() => void confirmDisable()}><FluentIcon name="trash2" />無効化する</Button></>}>
           {disableError && <InfoBar tone="error" title="無効化できませんでした">{disableError} もう一度お試しください。</InfoBar>}
-          <p>{disableUser.email} を無効化します。ログインできなくなり、既存セッションも失効します。</p>
+          <p>{disableUser.email} を無効化します。{demo ? "再読み込みで初期状態に戻ります。" : "ログインできなくなり、既存セッションも失効します。"}</p>
         </Modal>
       )}
     </div>

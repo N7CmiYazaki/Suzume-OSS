@@ -8,6 +8,12 @@ import { uid } from "./util";
 const STORAGE_PREFIX = "suzume.v1.";
 const LEGACY_STORAGE_PREFIX = "suzume-admin.v1.";
 const SESSION_KEY = "suzume.auth";
+const publicDemo = import.meta.env.VITE_PUBLIC_DEMO === "true";
+const demoAdmin: User = {
+  id: "demo-admin", email: "admin@example.com", role: "administrator",
+  permissions: ["manage_users"], status: "active", totpEnabled: true,
+};
+
 function loadPersisted<T>(key: string, fallback: T): T {
   try {
     const value = localStorage.getItem(STORAGE_PREFIX + key) ?? localStorage.getItem(LEGACY_STORAGE_PREFIX + key);
@@ -20,6 +26,11 @@ function loadPersisted<T>(key: string, fallback: T): T {
 type ConsoleSession = AuthState & { sessionId: string; activity: ActivityEntry[]; notifications?: Flash[] };
 
 function loadAuth(): ConsoleSession | null {
+  if (publicDemo) {
+    const { email, role, permissions } = demoAdmin;
+    const auth: AuthState = { mode: "demo", email, role, permissions };
+    return { ...auth, sessionId: uid("session"), activity: initialActivity(auth, true) };
+  }
   try {
     const value = sessionStorage.getItem(SESSION_KEY);
     if (!value) return null;
@@ -69,14 +80,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [location, setLocation] = useState(readRoute);
   const [route, routeQuery = ""] = location.split("?");
   const [auth, setSession] = useState(loadAuth);
-  const [checking, setChecking] = useState(Boolean(auth));
-  const [users, setUsers] = useState<User[]>([]);
+  const [checking, setChecking] = useState(auth?.mode === "api");
+  const [users, setUsers] = useState<User[]>(() => publicDemo ? [demoAdmin] : []);
   const [theme, setTheme] = useState<"light" | "dark">(() => loadPersisted("theme", "light"));
   const [navDocked, setNavDocked] = useState(() => loadPersisted("navDocked", true));
   const [flashes, setFlashes] = useState<(Flash & { sessionId?: string })[]>([]);
 
   useEffect(() => {
-    if (!auth || !checking) return;
+    if (auth?.mode !== "api" || !checking) return;
     let cancelled = false;
     void api.me(auth.accessToken).then((result) => {
       if (cancelled) return;
@@ -89,6 +100,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => { cancelled = true; };
   }, [auth, checking]);
   useEffect(() => {
+    if (publicDemo) return;
     if (auth) sessionStorage.setItem(SESSION_KEY, JSON.stringify(auth));
     else sessionStorage.removeItem(SESSION_KEY);
   }, [auth]);
@@ -135,7 +147,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const next = typeof update === "function" ? update(current) : update;
       if (!next) return null;
       if (typeof update === "function" && current?.email === next.email && current.mode === next.mode) {
-        return { ...current, ...next };
+        return { ...next, sessionId: current.sessionId, activity: current.activity, notifications: current.notifications };
       }
       return { ...next, sessionId: uid("session"), activity: initialActivity(next, true) };
     });

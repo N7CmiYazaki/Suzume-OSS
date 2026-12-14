@@ -23,7 +23,9 @@ Suzume は、社内ツールや業務アプリケーション向けの Web 管�
 
 既存のユーザーがいる場合はログイン画面を表示します。既存の `.env` にキーがなく初期設定が必要な場合は、`openssl rand -hex 32` で生成した値を `SUZUME_SETUP_KEY` に設定し、API を再起動してください。キーをフロントエンドの環境変数や Git に保存しないでください。
 
-GitHub Pages は管理画面の静的配信のみです。認証には同一オリジンの `/api/v1/auth/` を Rust API に転送するか、リポジトリ変数 `VITE_API_URL` と API 側の HTTPS・CORS 設定が必要です。API に接続できない場合は接続案内を表示します。
+[公開デモ](https://suzume.n7create.net/) は GitHub Pages 専用のビルドです。`admin@example.com` が Administrator として登録され、ログイン済みの状態で開きます。データはタブのメモリ内だけにあり、再読み込みで初期状態に戻ります。実在する個人情報は入力しないでください。
+
+通常のビルドと npm 用のビルドには Rust API が必要です。公開デモ専用の `VITE_PUBLIC_DEMO=true` は実運用では設定しないでください。
 
 ## 管理画面と API をまとめて導入する
 

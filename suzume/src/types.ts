@@ -17,14 +17,14 @@ export interface User {
   totpEnabled: boolean;
 }
 
-export interface AuthState {
-  mode: "api";
+export type AuthState = {
   email: string;
   role: Role;
   permissions: Permission[];
-  accessToken: string;
-  refreshToken: string;
-}
+} & (
+  | { mode: "api"; accessToken: string; refreshToken: string }
+  | { mode: "demo"; accessToken?: never; refreshToken?: never }
+);
 
 export interface Flash {
   id: string;
