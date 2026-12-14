@@ -16,6 +16,7 @@ cd default
 npm install "$package" --no-audit --no-fund
 cli=./node_modules/.bin/suzume
 "$cli" init
+cmp node_modules/@mgtc.jp/suzume/LICENSE suzume-api/LICENSE
 test -f suzume-api/src/auth.rs
 test -f suzume-api/migrations/0006_unify_administrator.sql
 grep -Eq '^SUZUME_SETUP_KEY=[[:xdigit:]]{64}$' suzume-api/.env
@@ -33,6 +34,9 @@ cli=./node_modules/.bin/suzume
 "$cli" init cpp-api --language c++
 "$cli" init js-api --language js
 "$cli" init ts-api --language ts
+for project in go-api cpp-api js-api ts-api; do
+  cmp node_modules/@mgtc.jp/suzume/LICENSE "$project/LICENSE"
+done
 test ! -e go-api/Cargo.toml
 
 (cd go-api && go build -buildvcs=false -o suzume-api .)

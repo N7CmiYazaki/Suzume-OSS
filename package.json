@@ -1,6 +1,7 @@
 {
   "name": "@mgtc.jp/suzume",
   "version": "0.3.1",
+  "license": "Apache-2.0",
   "description": "Suzume management console, reusable React components, and API starters",
   "type": "module",
   "engines": {

@@ -31,6 +31,7 @@ jobs:
           npm ci --prefix suzume
           npm run build --prefix suzume -- --base=./
           mv suzume/dist site
+          cp LICENSE site/LICENSE.txt
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

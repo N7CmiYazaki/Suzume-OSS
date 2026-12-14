@@ -103,4 +103,10 @@ Vite が表示する URL を開き、初期管理者を作成して TOTP を登�
 
 Web 管理コンソールでは [Fluent UI React v9](https://www.npmjs.com/package/@fluentui/react-components) をテーマ、入力欄、ボタンなどに使用しています。ナビゲーションと通知バーには WinUI 3 の操作感を Web で再現するコミュニティ製の [React WinUI](https://www.npmjs.com/package/@evanpatchouli/react-winui) を採用しています。Windows App SDK のインストールは不要です。
 
+## ライセンス
+
+Suzume は [Apache License 2.0](./LICENSE) のもとで公開しています。商用利用・改変・再配布が可能です。再配布時はライセンス本文を同梱し、変更したファイルには変更した旨を明記してください。
+
+第三者のライブラリやアイコンにはそれぞれのライセンスが適用されます。[UI ライブラリのライセンス](./suzume/public/UI-LICENSES.txt) もご確認ください。
+
 管理コンソールのアイコンには Microsoft の Fluent UI System Icons を使用しています。[Fluent UI System Icons](https://iconify.design/icon-sets/fluent/) · [アイコンの MIT ライセンス](https://github.com/microsoft/fluentui-system-icons/blob/main/LICENSE)

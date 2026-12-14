@@ -35,6 +35,7 @@ export function init(args) {
   const target = resolve(positionals[0] ?? (values.project ? "suzume-app" : "suzume-api"));
   mkdirSync(target);
   try {
+    cpSync(fileURLToPath(new URL("../LICENSE", import.meta.url)), join(target, "LICENSE"));
     if (values.project) {
       for (const file of consoleFiles) {
         cpSync(fileURLToPath(new URL(file, consoleSource)), join(target, file), { recursive: true });

@@ -27,3 +27,7 @@ cargo run --locked
 初回は `api/.env` の `SUZUME_SETUP_KEY` を入力して Administrator を作成し、TOTP 登録と復旧コードの保存を行います。Vite はポート 8080 の API に接続します。永続化には PostgreSQL を使用してください。Rust 以外のテンプレートには認証 API が含まれていません。
 
 独自の画面を追加する方法は [コンソール開発ガイド](https://github.com/N7CmiYazaki/Suzume-OSS/blob/main/suzume/README.md#独自画面を追加する) を参照してください。
+
+## ライセンス
+
+Suzume 由来のコードには [Apache License 2.0](./LICENSE) が適用されます。[UI ライブラリのライセンス](./public/UI-LICENSES.txt) もご確認ください。
