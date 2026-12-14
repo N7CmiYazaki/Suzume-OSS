@@ -1,3 +1,6 @@
+import NavigationView from "@evanpatchouli/react-winui/navigation-view";
+import { ConsoleTheme, Sparrow } from "./components/Design";
+import { Button } from "@fluentui/react-components";
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { FluentIcon, FluentNavIcon } from "./components/FluentIcon";
 import { ConsoleSearch } from "./components/ConsoleSearch";
@@ -20,15 +23,15 @@ export interface ConsoleScreen {
 }
 
 const coreScreens: readonly ConsoleScreen[] = [
-  { id: "overview", label: "概要", icon: <FluentNavIcon name="layoutDashboard" />, Component: Overview },
+  { id: "overview", label: "概要", icon: <FluentNavIcon name="layoutDashboard" />, selectedIcon: <FluentNavIcon name="layoutDashboard" selected />, Component: Overview },
   {
     id: "users",
     label: "ユーザー",
-    icon: <FluentNavIcon name="users" />,
+    icon: <FluentNavIcon name="users" />, selectedIcon: <FluentNavIcon name="users" selected />,
     Component: UsersScreen,
     isVisible: (auth) => auth.role === "administrator",
   },
-  { id: "roles", label: "ロールと権限", icon: <FluentNavIcon name="shieldCheck" />, Component: RolesScreen },
+  { id: "roles", label: "ロールと権限", icon: <FluentNavIcon name="shieldCheck" />, selectedIcon: <FluentNavIcon name="shieldCheck" selected />, Component: RolesScreen },
 ];
 
 function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
@@ -51,6 +54,17 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
   useEffect(() => {
     document.getElementById("main-content")?.scrollTo({ top: 0 });
   }, [store.route]);
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if (!store.auth || mobileNav || document.querySelector("dialog[open]")) return;
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setHeaderPanel("search");
+      }
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, [store.auth, mobileNav]);
   const auth = store.auth;
   if (!auth) return <LoginScreen />;
 
@@ -67,11 +81,10 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
   };
 
   const renderLinks = (items: readonly ConsoleScreen[]) => items.map((screen) => (
-    <button key={screen.id} className={`nav-link ${activeScreen.id === screen.id ? "active" : ""}`}
-      aria-current={activeScreen.id === screen.id ? "page" : undefined}
-      aria-label={screen.label} title={screen.label} onClick={() => navigate(screen.id)}>
-      {activeScreen.id === screen.id ? screen.selectedIcon ?? screen.icon : screen.icon}<span>{screen.label}</span>
-    </button>
+    <NavigationView.Item key={screen.id} value={screen.id} label={screen.label}
+      aria-label={screen.label} title={screen.label}
+      icon={activeScreen.id === screen.id ? screen.selectedIcon ?? screen.icon : screen.icon}
+      onClick={() => navigate(screen.id)} />
   ));
 
   const closeMenu = () => {
@@ -103,10 +116,10 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
           <FluentIcon name={(compact ? mobileNav : store.navDocked) ? "panelLeftClose" : "panelLeft"} />
         </button>
         <button className="brand" onClick={() => navigate("overview")}>
-          <span className="brand-mark" aria-hidden="true">雀</span><strong>Suzume</strong>
+          <Sparrow /><strong>Suzume.</strong>
         </button>
         <button className="global-search" aria-label="横断検索" aria-haspopup="dialog" onClick={() => setHeaderPanel("search")}>
-          <FluentIcon name="search" /><span>ユーザー、設定、操作履歴を検索</span>
+          <FluentIcon name="search" /><span>ユーザー、設定、操作履歴を検索</span><kbd>{navigator.platform.includes("Mac") ? "⌘ K" : "Ctrl K"}</kbd>
         </button>
         <div className="topbar-tools">
           <button className="icon-btn" aria-label="テーマを切り替え" title="テーマを切り替え"
@@ -128,18 +141,14 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
           <button className="icon-btn nav-dismiss" id="nav-dismiss" aria-label="ナビゲーションを閉じる"
             onClick={closeMenu}><FluentIcon name="x" /></button>
         </div>
-        <nav aria-label="管理ナビゲーション">
-          <div className="nav-group">
-            <p className="nav-caption">管理</p>
-            {renderLinks(managementScreens)}
-          </div>
-          {extensionScreens.length > 0 && (
-            <div className="nav-group">
-              <p className="nav-caption">アプリケーション</p>
-              {renderLinks(extensionScreens)}
-            </div>
-          )}
-        </nav>
+        <NavigationView paneDisplayMode="expanded" paneOpen={compact || store.navDocked}
+          value={activeScreen.id} showPaneToggle={false} paneAriaLabel="管理ナビゲーション"
+          paneHeader={<p className="nav-caption">管理コンソール</p>}>
+          {renderLinks(managementScreens)}
+          {extensionScreens.length > 0 && <NavigationView.Separator />}
+          {renderLinks(extensionScreens)}
+        </NavigationView>
+        <div className="nav-landscape" aria-hidden="true" />
       </aside>
 
       <main className="console-main" id="main-content" tabIndex={-1} {...inert}>
@@ -168,7 +177,7 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
         ))}</ul> : <p>現在の通知はありません。</p>}
       </Modal>}
       {headerPanel === "account" && <Modal title="アカウント" onClose={closePanel}
-        footer={<button className="btn secondary" onClick={logout}><FluentIcon name="logOut" />ログアウト</button>}>
+        footer={<Button className="btn secondary" onClick={logout}><FluentIcon name="logOut" />ログアウト</Button>}>
         <div className="account-summary"><Avatar email={auth.email} size={32} />
           <div><strong>{auth.email}</strong><em>{ROLE_LABEL[auth.role]}</em></div>
         </div>
@@ -186,5 +195,5 @@ export default function App({ screens = [] }: { screens?: readonly ConsoleScreen
     registeredScreens.push(screen);
   }
 
-  return <StoreProvider><Shell screens={registeredScreens} /></StoreProvider>;
+  return <StoreProvider><ConsoleTheme><Shell screens={registeredScreens} /></ConsoleTheme></StoreProvider>;
 }

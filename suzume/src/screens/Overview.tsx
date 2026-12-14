@@ -1,3 +1,4 @@
+import { Button } from "@fluentui/react-components";
 import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { api, toUser } from "../api/client";
 import { InviteUserButton } from "../components/InviteUserButton";
@@ -83,10 +84,10 @@ export function Overview() {
       </header>
 
       {canAdmin && failed && <InfoBar tone="error" title="ユーザーの集計を取得できませんでした"
-        action={<button className="btn secondary" onClick={() => {
+        action={<Button className="btn secondary" onClick={() => {
           setFailedToken(undefined);
           setRetry((attempt) => attempt + 1);
-        }}>再試行</button>}>
+        }}>再試行</Button>}>
         API への接続を確認し、もう一度お試しください。
       </InfoBar>}
       {canAdmin && ready && missing > 0 && (
@@ -128,7 +129,7 @@ export function Overview() {
             <div className="role-tags">{ROLES.map((role) => <StatusBadge key={role}>{tagLabels[role]}</StatusBadge>)}</div>
           </MetricCard>
           <MetricCard label="現在のロール" icon="userRound">
-            <div className="metric-main"><StatusBadge>{ROLE_LABEL[auth.role]}</StatusBadge></div>
+            <div className="metric-main"><StatusBadge><FluentIcon name="shieldCheck" />{ROLE_LABEL[auth.role]}</StatusBadge></div>
             <small className="metric-note account-email" title={auth.email}>{auth.email}</small>
           </MetricCard>
         </dl>

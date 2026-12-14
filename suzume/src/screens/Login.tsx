@@ -1,3 +1,5 @@
+import { Sparrow } from "../components/Design";
+import { Button, Input } from "@fluentui/react-components";
 import { useState } from "react";
 import { FluentIcon } from "../components/FluentIcon";
 import QRCode from "react-qr-code";
@@ -112,8 +114,8 @@ export function LoginScreen() {
     <div className="login-screen">
       <div className="login-card">
         <header className="login-brand">
-          <span className="brand-mark large" aria-hidden>雀</span>
-          <div><h1>Suzume<span>.</span></h1></div>
+          <Sparrow />
+          <div><h1>Suzume.</h1><p>管理コンソール</p></div>
         </header>
 
         {step === "password" && (
@@ -121,29 +123,25 @@ export function LoginScreen() {
             <h2><FluentIcon name="lock" />ログイン</h2>
             <label className="field">
               <span className="field-name">メールアドレス</span>
-              <span className="input-affix">
-                <FluentIcon name="userRound" />
-                <input value={email} onChange={(event) => setEmail(event.target.value)}
-                  placeholder="admin@example.com" autoComplete="username" autoFocus />
-              </span>
+              <Input size="large" contentBefore={<FluentIcon name="userRound" />}
+                value={email} onChange={(event) => setEmail(event.target.value)}
+                placeholder="admin@example.com" autoComplete="username" autoFocus />
             </label>
-            <label className="field">
+            <label className="field" htmlFor="login-password">
               <span className="field-name">パスワード</span>
-              <span className="input-affix">
-                <FluentIcon name="lock" />
-                <input type={showPassword ? "text" : "password"} value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  placeholder="パスワード" autoComplete="current-password" />
-                <button type="button" className="affix-btn" onClick={() => setShowPassword((value) => !value)}
+              <Input id="login-password" size="large" contentBefore={<FluentIcon name="lock" />}
+                type={showPassword ? "text" : "password"} value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="パスワード" autoComplete="current-password"
+                contentAfter={<button type="button" className="affix-btn" onClick={() => setShowPassword((value) => !value)}
                   aria-label={showPassword ? "パスワードを隠す" : "パスワードを表示"}>
-                  {showPassword ? <FluentIcon name="eyeOff" /> : <FluentIcon name="eye" />}
-                </button>
-              </span>
+                  <FluentIcon name={showPassword ? "eyeOff" : "eye"} />
+                </button>} />
             </label>
             {error && <p className="login-error" role="alert">{error}</p>}
-            <button className="btn primary login-submit" disabled={busy || Date.now() < lockUntil}>
+            <Button type="submit" appearance="primary" className="btn primary login-submit" disabled={busy || Date.now() < lockUntil}>
               {busy ? "認証中…" : "ログイン"}
-            </button>
+            </Button>
           </form>
         )}
 
@@ -155,9 +153,9 @@ export function LoginScreen() {
               onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
               placeholder="000000" aria-label="TOTPコード" />
             {error && <p className="login-error" role="alert">{error}</p>}
-            <button className="btn primary login-submit" disabled={busy || code.length !== 6}>
+            <Button type="submit" appearance="primary" className="btn primary login-submit" disabled={busy || code.length !== 6}>
               {busy ? "検証中…" : "ログイン"}
-            </button>
+            </Button>
             <button type="button" className="text-btn" onClick={() => { setStep("recovery"); setCode(""); setError(""); }}>
               <FluentIcon name="keyRound" />リカバリーコードを使用
             </button>
@@ -173,9 +171,9 @@ export function LoginScreen() {
               onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
               placeholder="000000" aria-label="初回TOTPコード" />
             {error && <p className="login-error" role="alert">{error}</p>}
-            <button className="btn primary login-submit" disabled={busy || code.length !== 6}>
+            <Button type="submit" appearance="primary" className="btn primary login-submit" disabled={busy || code.length !== 6}>
               {busy ? "登録中…" : "登録を確定"}
-            </button>
+            </Button>
           </form>
         )}
 
@@ -186,7 +184,7 @@ export function LoginScreen() {
             <input className="totp-input wide" autoFocus value={code}
               onChange={(event) => setCode(event.target.value.toUpperCase())} placeholder="XXXX-XXXX" />
             {error && <p className="login-error" role="alert">{error}</p>}
-            <button className="btn primary login-submit" disabled={busy || code.length < 4}>復旧してログイン</button>
+            <Button type="submit" appearance="primary" className="btn primary login-submit" disabled={busy || code.length < 4}>復旧してログイン</Button>
             <button type="button" className="text-btn" onClick={() => { setStep("totp"); setCode(""); }}>
               <FluentIcon name="arrowLeft" />TOTPに戻る
             </button>
@@ -198,14 +196,14 @@ export function LoginScreen() {
             <h2><FluentIcon name="check" />リカバリーコード</h2>
             <p className="login-hint warning">このコードは一度だけ表示されます。安全な場所へ保存してください。</p>
             <div className="recovery-grid">{recoveryCodes.map((item) => <code key={item}>{item}</code>)}</div>
-            <button className="btn secondary login-submit" onClick={() => {
+            <Button className="btn secondary login-submit" onClick={() => {
               void navigator.clipboard?.writeText(recoveryCodes.join("\n"));
               setCopied(true);
-            }}><FluentIcon name="copy" />{copied ? "コピーしました" : "すべてコピー"}</button>
-            <button className="btn primary login-submit" disabled={!pendingAuth}
+            }}><FluentIcon name="copy" />{copied ? "コピーしました" : "すべてコピー"}</Button>
+            <Button appearance="primary" className="btn primary login-submit" disabled={!pendingAuth}
               onClick={() => { if (pendingAuth) void finishApiAuth(pendingAuth); }}>
               保存しました。コンソールへ進む
-            </button>
+            </Button>
           </div>
         )}
 

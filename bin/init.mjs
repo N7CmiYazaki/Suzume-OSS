@@ -13,7 +13,7 @@ const rustFiles = ["Cargo.lock", "Cargo.toml", ".env.example", "Procfile", "READ
 
 const consoleFiles = [
   ".env.example", "index.html", "package.json", "package-lock.json",
-  "tsconfig.json", "vite.config.ts", "scripts", "src",
+  "tsconfig.json", "vite.config.ts", "scripts", "src", "public",
 ];
 
 export function init(args) {

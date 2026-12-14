@@ -37,6 +37,11 @@ import usersRegular from "@iconify-icons/fluent/people-20-regular";
 import shieldCheckRegular from "@iconify-icons/fluent/shield-checkmark-20-regular";
 import clipboardListRegular from "@iconify-icons/fluent/clipboard-task-20-regular";
 
+import dashboardFilled from "@iconify-icons/fluent/grid-20-filled";
+import usersFilled from "@iconify-icons/fluent/people-20-filled";
+import shieldFilled from "@iconify-icons/fluent/shield-checkmark-20-filled";
+import clipboardFilled from "@iconify-icons/fluent/clipboard-task-20-filled";
+
 const icons = {
   alert,
   arrowLeft,
@@ -73,6 +78,7 @@ const icons = {
   layoutDashboard,
 };
 
+const selectedIcons = { layoutDashboard: dashboardFilled, users: usersFilled, shieldCheck: shieldFilled, clipboardList: clipboardFilled };
 const navIcons = {
   layoutDashboard: layoutDashboardRegular,
   users: usersRegular,
@@ -84,6 +90,6 @@ export function FluentIcon({ name }: { name: keyof typeof icons }) {
   return <Icon className="fluent-icon" icon={icons[name]} width={16} height={16} aria-hidden="true" focusable="false" />;
 }
 
-export function FluentNavIcon({ name }: { name: keyof typeof navIcons }) {
-  return <Icon className="fluent-icon" icon={navIcons[name]} width={20} height={20} aria-hidden="true" focusable="false" />;
+export function FluentNavIcon({ name, selected }: { name: keyof typeof navIcons; selected?: boolean }) {
+  return <Icon className="fluent-icon" icon={(selected ? selectedIcons : navIcons)[name]} width={20} height={20} aria-hidden="true" focusable="false" />;
 }

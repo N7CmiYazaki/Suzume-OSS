@@ -29,6 +29,7 @@
     "suzume/vite.config.ts",
     "suzume/scripts",
     "suzume/src",
+    "suzume/public/UI-LICENSES.txt",
     "docs/suzume-ui-v2.0.md",
     "templates/console/README.md",
     "templates/console/gitignore"

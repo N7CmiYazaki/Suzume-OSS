@@ -1,3 +1,4 @@
+import { Button, Input, Select } from "@fluentui/react-components";
 import { useCallback, useId, useState, type FormEvent } from "react";
 import { api, toUser } from "../api/client";
 import { useStore } from "../store";
@@ -14,9 +15,9 @@ export function InviteUserButton({ disabled = false }: { disabled?: boolean }) {
 
   return (
     <>
-      <button className="btn primary" disabled={disabled} onClick={() => setOpen(true)}>
+      <Button appearance="primary" className="btn primary" disabled={disabled} onClick={() => setOpen(true)}>
         <FluentIcon name="plus" />ユーザーを招待
-      </button>
+      </Button>
       {open && <InviteUserDialog onClose={close} />}
     </>
   );
@@ -69,19 +70,19 @@ function InviteUserDialog({ onClose }: { onClose: () => void }) {
   return (
     <Modal title="ユーザーを招待" onClose={onClose}
       footer={<>
-        <button className="btn secondary" onClick={onClose}>キャンセル</button>
-        <button className="btn primary" type="submit" form={formId} disabled={busy || !email.trim() || password.length < 12}>
+        <Button className="btn secondary" onClick={onClose}>キャンセル</Button>
+        <Button appearance="primary" className="btn primary" type="submit" form={formId} disabled={busy || !email.trim() || password.length < 12}>
           <FluentIcon name="userPlus" />{busy ? "登録中…" : "アカウントを作成"}
-        </button>
+        </Button>
       </>}>
       <form id={formId} onSubmit={(event) => void invite(event)}>
-        <Field label="メールアドレス"><input type="email" required value={email}
+        <Field label="メールアドレス"><Input type="email" required value={email}
           onChange={(event) => setEmail(event.target.value)} placeholder="user@example.com" /></Field>
-        <Field label="初期パスワード" hint="12文字以上"><input type="password" minLength={12} required value={password}
+        <Field label="初期パスワード" hint="12文字以上"><Input type="password" minLength={12} required value={password}
           onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" /></Field>
-        <Field label="ロール"><select value={role} onChange={(event) => setRole(event.target.value as Role)}>
+        <Field label="ロール"><Select value={role} onChange={(event) => setRole(event.target.value as Role)}>
           {ROLES.map((item) => <option key={item} value={item}>{ROLE_LABEL[item]}</option>)}
-        </select></Field>
+        </Select></Field>
         <p className="modal-note">初期パスワードは招待する相手に別途共有してください。</p>
         {auth?.mode === "api" && <p className="modal-note">初回ログイン時に TOTP 登録が必要です。</p>}
         {error && <p className="login-error" role="alert">{error}</p>}

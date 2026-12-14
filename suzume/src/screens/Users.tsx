@@ -1,3 +1,4 @@
+import { Button, Input, Select } from "@fluentui/react-components";
 import { useEffect, useState } from "react";
 import { FluentIcon } from "../components/FluentIcon";
 import { api, apiConfigured, toUser } from "../api/client";
@@ -142,20 +143,20 @@ export function UsersScreen() {
             <input type="search" aria-label="ユーザーを検索" placeholder="メールアドレスまたは ID"
               value={query} onChange={(event) => changeFilter("q", event.target.value, true)} />
           </label>
-          <select aria-label="ロールで絞り込む" value={roleFilter} onChange={(event) => changeFilter("role", event.target.value)}>
+          <Select aria-label="ロールで絞り込む" value={roleFilter} onChange={(event) => changeFilter("role", event.target.value)}>
             <option value="">すべてのロール</option>
             {ROLES.map((role) => <option key={role} value={role}>{ROLE_LABEL[role]}</option>)}
-          </select>
-          <select aria-label="TOTP 登録状況で絞り込む" value={totpFilter} onChange={(event) => changeFilter("totp", event.target.value)}>
+          </Select>
+          <Select aria-label="TOTP 登録状況で絞り込む" value={totpFilter} onChange={(event) => changeFilter("totp", event.target.value)}>
             <option value="">すべての TOTP 登録状況</option>
             <option value="missing">TOTP 未登録</option>
             <option value="enrolled">TOTP 登録済み</option>
-          </select>
-          <select aria-label="状態で絞り込む" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+          </Select>
+          <Select aria-label="状態で絞り込む" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
             <option value="">すべての状態</option>
             <option value="active">有効</option>
             <option value="disabled">無効</option>
-          </select>
+          </Select>
         </div>
         <div className="table-scroll" role="region" aria-label="ユーザー一覧">
           <table className="data-table users-table" role="table" aria-label="ユーザー一覧">
@@ -167,10 +168,13 @@ export function UsersScreen() {
               {visibleUsers.map((user) => (
               <tr role="row" key={user.id}>
                 <td role="cell" className="user-identity"><span className="user-cell"><Avatar email={user.email} /><span><button className="user-detail-link" aria-haspopup="dialog" onClick={() => changeFilter("user", user.id)}>{user.email}</button><em>{user.id}</em></span></span></td>
-                <td role="cell"><span className="user-field-label">ロール</span><select value={user.role} disabled={busy || !store.canManageUsers || user.email === store.auth?.email}
+                <td role="cell"><span className="user-field-label">ロール</span>
+                  {!store.canManageUsers || user.email === store.auth?.email
+                    ? <StatusBadge>{ROLE_LABEL[user.role]}</StatusBadge>
+                    : <Select value={user.role} disabled={busy}
                   aria-label={`${user.email} のロール`} onChange={(event) => void changeRole(user, event.target.value as Role)}>
-                    {ROLES.map((role) => <option value={role} key={role}>{role} — {ROLE_LABEL[role]}</option>)}
-                  </select></td>
+                    {ROLES.map((role) => <option value={role} key={role}>{ROLE_LABEL[role]}</option>)}
+                  </Select>}</td>
                 <td role="cell"><span className="user-field-label">追加権限</span>{user.role === "administrator" ? permissions.map((permission) => (
                   <label key={permission}>
                     <input type="checkbox" checked={user.permissions.includes(permission)}
@@ -215,22 +219,22 @@ export function UsersScreen() {
 
       {resetUser && (
         <Modal title={`${resetUser.email} — パスワード再設定`} onClose={() => setResetUser(null)}
-          footer={<><button className="btn secondary" onClick={() => setResetUser(null)}>キャンセル</button>
-            <button className="btn primary" disabled={newPassword.length < 12} onClick={async () => {
+          footer={<><Button className="btn secondary" onClick={() => setResetUser(null)}>キャンセル</Button>
+            <Button appearance="primary" className="btn primary" disabled={newPassword.length < 12} onClick={async () => {
               patchUser(resetUser.id, { passwordHash: await sha256Hex(newPassword) });
               setResetUser(null);
               store.recordActivity("passwordReset");
               store.flash("success", "パスワードを再設定しました");
-            }}><FluentIcon name="shieldCheck" />再設定</button></>}>
-          <Field label="新しいパスワード" hint="12文字以上"><input autoFocus type="password" value={newPassword}
+            }}><FluentIcon name="shieldCheck" />再設定</Button></>}>
+          <Field label="新しいパスワード" hint="12文字以上"><Input autoFocus type="password" value={newPassword}
             onChange={(event) => setNewPassword(event.target.value)} autoComplete="new-password" /></Field>
         </Modal>
       )}
 
       {disableUser && (
         <Modal title="ユーザーを無効化" onClose={() => setDisableUser(null)}
-          footer={<><button className="btn secondary" onClick={() => setDisableUser(null)}>キャンセル</button>
-            <button className="btn danger" disabled={busy} onClick={() => void confirmDisable()}><FluentIcon name="trash2" />無効化する</button></>}>
+          footer={<><Button className="btn secondary" onClick={() => setDisableUser(null)}>キャンセル</Button>
+            <Button className="btn danger" disabled={busy} onClick={() => void confirmDisable()}><FluentIcon name="trash2" />無効化する</Button></>}>
           {disableError && <InfoBar tone="error" title="無効化できませんでした">{disableError} もう一度お試しください。</InfoBar>}
           <p>{disableUser.email} を無効化します。ログインできなくなり、APIモードでは既存セッションも失効します。</p>
         </Modal>

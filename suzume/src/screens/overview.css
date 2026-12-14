@@ -29,8 +29,8 @@
 .coverage progress::-moz-progress-bar { border-radius: 3px; background: var(--pc-icon); }
 .role-tags { display: flex; flex-wrap: wrap; gap: 4px; }
 
-.operations-grid { margin-top: 20px; align-items: start; }
-.dashboard-panel-head { min-height: 46px; padding: 16px; border-bottom: 1px solid var(--pc-hairline); }
+.operations-grid { margin-top: 20px; align-items: stretch; }
+.dashboard-panel-head { min-height: 58px; padding: 12px 16px; border-bottom: 1px solid var(--pc-hairline); }
 .dashboard-panel-head h2 { display: inline-flex; align-items: center; gap: 8px; line-height: var(--pc-line-heading); }
 .activity-panel { container-type: inline-size; }
 .activity-filter { position: relative; display: flex; flex: none; align-items: center; }
@@ -51,7 +51,7 @@
 .activity-table th, .activity-table td { padding: 4px 8px; border-bottom: 1px solid var(--pc-divider); }
 .activity-table :is(th, td):first-child { padding-left: 16px; }
 .activity-table :is(th, td):last-child { padding-right: 16px; }
-.activity-table td { height: 44px; }
+.activity-table td { height: 50px; }
 .event-cell { display: flex; align-items: center; gap: 10px; }
 .event-cell > div { min-width: 0; }
 .event-cell strong, .security-check h3 { font-size: var(--pc-type-body); font-weight: 600; }
@@ -63,7 +63,7 @@
 .activity-table .actor-column { display: none; color: var(--pc-text-secondary); font-size: var(--pc-type-body); overflow-wrap: anywhere; }
 .activity-footer { min-height: 30px; padding: 8px 16px; color: var(--pc-text-tertiary); font-size: var(--pc-type-caption); }
 .security-panel ul { list-style: none; margin: 0; padding: 0; }
-.security-check { display: flex; gap: 10px; margin: 0 16px; padding: 16px 0; }
+.security-check { display: flex; gap: 10px; margin: 0 16px; padding: 20px 0; }
 .security-check + .security-check { border-top: 1px solid var(--pc-hairline); }
 .security-check .check-icon { margin-top: 2px; }
 .security-check p { margin: 3px 0 6px; color: var(--pc-text-secondary); font-size: var(--pc-type-body); line-height: var(--pc-line-body); }

@@ -1,3 +1,4 @@
+import { Button, Input } from "@fluentui/react-components";
 import { useState } from "react";
 import { FluentNavIcon } from "../components/FluentIcon";
 import type { ConsoleScreen } from "../App";
@@ -53,9 +54,9 @@ function TaskList({ email }: { email: string }) {
         setTitle("");
       }}>
         <Field label="タスク名">
-          <input value={title} maxLength={120} onChange={(event) => setTitle(event.target.value)} required />
+          <Input value={title} maxLength={120} onChange={(event) => setTitle(event.target.value)} required />
         </Field>
-        <button type="submit" className="btn primary" disabled={!title.trim()}>タスクを追加</button>
+        <Button appearance="primary" type="submit" className="btn primary" disabled={!title.trim()}>タスクを追加</Button>
       </form>
       {tasks.length === 0 ? <p>タスクはまだありません。</p> : (
         <div className="collection">
@@ -85,6 +86,7 @@ export const plannerScreen: ConsoleScreen = {
   id: "planner",
   label: "Planner サンプル",
   icon: <FluentNavIcon name="clipboardList" />,
+  selectedIcon: <FluentNavIcon name="clipboardList" selected />,
   Component: Planner,
   isVisible: (auth) => auth.mode === "demo",
 };

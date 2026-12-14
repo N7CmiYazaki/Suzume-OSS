@@ -101,4 +101,8 @@ Vite が表示する URL を開き、開発用アカウントでログインし�
 - レイアウト、配色、操作部品の設計基準を公開しています。[UI 設計仕様書 v2.0](https://github.com/N7CmiYazaki/Suzume-OSS/blob/main/docs/suzume-ui-v2.0.md)
 - 互換性の確認には旧版の資料を参照してください。[Suzume Admin（旧版）](https://github.com/N7CmiYazaki/Suzume-OSS/blob/main/suzume_admin/README.md)
 
+## UI ライブラリ
+
+Web 管理コンソールでは [Fluent UI React v9](https://www.npmjs.com/package/@fluentui/react-components) をテーマ、入力欄、ボタンなどに使用しています。ナビゲーションと通知バーには WinUI 3 の操作感を Web で再現するコミュニティ製の [React WinUI](https://www.npmjs.com/package/@evanpatchouli/react-winui) を採用しています。Windows App SDK のインストールは不要です。
+
 管理コンソールのアイコンには Microsoft の Fluent UI System Icons を使用しています。[Fluent UI System Icons](https://iconify.design/icon-sets/fluent/) · [アイコンの MIT ライセンス](https://github.com/microsoft/fluentui-system-icons/blob/main/LICENSE)

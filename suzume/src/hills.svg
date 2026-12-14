@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 200" fill="none">
+  <defs>
+    <linearGradient id="mist" x2="0" y2="1">
+      <stop stop-color="#8cbdb9"/><stop offset="1" stop-color="#e6f3f0"/>
+    </linearGradient>
+    <path id="bird" fill="#286763" d="M0 0q9-1 15 6Q19-3 31-6 20 1 16 12 11 4 0 0"/>
+  </defs>
+  <circle cx="349" cy="89" r="40" fill="#f5c58d"/>
+  <path fill="url(#mist)" d="M0 105 54 92 83 99 159 63 173 68 191 64 246 94 280 100 332 126 420 86 480 80V200H0Z"/>
+  <path fill="url(#mist)" d="M0 77 32 90 61 91 102 107 136 110 212 148 305 125 353 119 406 94 436 96 480 67V200H0Z"/>
+  <path fill="#65aaa6" d="M0 154 44 130 85 121 151 131 185 147 222 150 255 161 343 129 382 126 480 95V200H0Z"/>
+  <path fill="#367f80" d="M0 123 55 140 122 144 200 171 247 176 280 173 361 159 408 143 480 133V200H0Z"/>
+  <path fill="#135b61" d="M0 151 62 168 131 177 214 194 294 181 343 180 480 145V200H0Z"/>
+  <use href="#bird" x="244" y="54"/><use href="#bird" transform="translate(214 37) scale(.62)"/><use href="#bird" transform="translate(285 44) scale(.5)"/>
+</svg>

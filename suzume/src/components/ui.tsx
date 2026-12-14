@@ -1,10 +1,12 @@
+import WinInfoBar from "@evanpatchouli/react-winui/info-bar";
+import { Avatar as FluentAvatar } from "@fluentui/react-components";
 import { useId, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { FluentIcon } from "./FluentIcon";
 import { useStore } from "../store";
 
-export function Avatar({ email, size = 30 }: { email: string; size?: number }) {
-  return <span className="avatar" style={{ width: size, height: size }} aria-hidden>{email[0]?.toUpperCase() ?? "?"}</span>;
+export function Avatar({ email, size = 32 }: { email: string; size?: 28 | 32 }) {
+  return <FluentAvatar color="neutral" size={size} name={email} initials={email[0]?.toUpperCase()} aria-hidden />;
 }
 
 export function Field({ label, hint, children }: {
@@ -70,13 +72,8 @@ export function InfoBar({ tone, title, children, action }: {
   action?: ReactNode;
 }) {
   return (
-    <div className={`info-bar info-bar-${tone}`}>
-      <div className="info-message" role={tone === "error" ? "alert" : "status"}>
-        <FluentIcon name={notificationIcons[tone]} />
-        <div><strong>{title}</strong><p>{children}</p></div>
-      </div>
-      {action}
-    </div>
+    <WinInfoBar open closable={false} className="info-bar" severity={tone === "info" ? "informational" : tone}
+      title={title} message={children} action={action} />
   );
 }
 

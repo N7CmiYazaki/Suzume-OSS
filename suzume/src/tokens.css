@@ -3,18 +3,18 @@
 :root {
   /* Opaque canvases, navigation and transient surfaces. */
   --pc-surface-1: #ffffff;
-  --pc-surface-2: #f3f6f8;
-  --pc-frame: #f8fafc;
-  --pc-surface-3: #edf2f7;
+  --pc-surface-2: #f8f9fa;
+  --pc-frame: #eef3f5;
+  --pc-surface-3: #f4f5f6;
   --pc-overlay: #ffffff;
   --pc-scrim: rgba(0, 0, 0, 0.42);
 
   /* border */
-  --pc-hairline: #dce3e8;
+  --pc-hairline: #dfe4e7;
   --pc-hairline-strong: #bdbdbd;
   --pc-frame-stroke: var(--pc-hairline);
-  --pc-nav-hover: #edf2f7;
-  --pc-nav-selected: #e8f3f1;
+  --pc-nav-hover: #f4f5f6;
+  --pc-nav-selected: #d5e8e7;
   --pc-message-warning: #fff8e6;
   --pc-message-danger: #fdf1f2;
   --pc-message-success: #edf7f1;
@@ -26,14 +26,14 @@
   --pc-accent-text: #115e59;
   --pc-on-accent: #ffffff;
   --pc-focus-ring: #0f766e;
-  --pc-control-border: #858585;
+  --pc-control-border: #999fa4;
 
   /* text — 100/70/50% */
   --pc-text: #242424;
   --pc-text-secondary: #424242;
   --pc-text-tertiary: #616161;
   --pc-icon: #737373;
-  --pc-divider: #dce3e8;
+  --pc-divider: #dfe4e7;
 
   /* semantic */
   --pc-success: #047857;

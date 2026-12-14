@@ -12,6 +12,8 @@
     "test:api": "cargo test --manifest-path api/Cargo.toml"
   },
   "dependencies": {
+    "@evanpatchouli/react-winui": "^1.3.0",
+    "@fluentui/react-components": "^9.75.3",
     "@iconify-icons/fluent": "^2.0.7",
     "@iconify/react": "^6.0.5",
     "@vitejs/plugin-react": "^4.3.4",
