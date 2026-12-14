@@ -103,6 +103,11 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
 
   const inert = mobileNav ? { inert: "" } : {};
   const closePanel = () => setHeaderPanel(null);
+  const brand = (
+    <button className="brand" onClick={() => navigate("overview")}>
+      <Sparrow /><strong>Suzume.</strong>
+    </button>
+  );
 
   return (
     <div className={`console ${store.navDocked ? "nav-docked" : "nav-compact"} ${mobileNav ? "nav-open" : ""}`}
@@ -110,36 +115,38 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
         if (event.key === "Escape" && mobileNav) closeMenu();
       }}>
       <header className="topbar" {...inert}>
-        <button className="icon-btn nav-toggle" id="nav-toggle" aria-label="ナビゲーションを切り替え"
-          aria-expanded={compact ? mobileNav : store.navDocked} aria-controls="console-navigation"
-          onClick={() => compact ? setMobileNav(true) : store.setNavDocked(!store.navDocked)}>
-          <FluentIcon name={(compact ? mobileNav : store.navDocked) ? "panelLeftClose" : "panelLeft"} />
-        </button>
-        <button className="brand" onClick={() => navigate("overview")}>
-          <Sparrow /><strong>Suzume.</strong>
-        </button>
-        <button className="global-search" aria-label="横断検索" aria-haspopup="dialog" onClick={() => setHeaderPanel("search")}>
-          <FluentIcon name="search" /><span>ユーザー、設定、操作履歴を検索</span><kbd>{navigator.platform.includes("Mac") ? "⌘ K" : "Ctrl K"}</kbd>
-        </button>
-        <div className="topbar-tools">
-          <button className="icon-btn" aria-label="テーマを切り替え" title="テーマを切り替え"
-            onClick={() => store.setTheme(store.theme === "light" ? "dark" : "light")}>
-            <FluentIcon name={store.theme === "light" ? "moon" : "sun"} />
+        <div className="nav-heading">
+          <button className="icon-btn nav-toggle" id="nav-toggle" aria-label="ナビゲーションを切り替え"
+            aria-expanded={compact ? mobileNav : store.navDocked} aria-controls="console-navigation"
+            onClick={() => compact ? setMobileNav(true) : store.setNavDocked(!store.navDocked)}>
+            <FluentIcon name={(compact ? mobileNav : store.navDocked) ? "panelLeftClose" : "panelLeft"} />
           </button>
-          <button className="icon-btn" aria-label="通知" aria-haspopup="dialog" title="通知" onClick={() => setHeaderPanel("notifications")}>
-            <FluentIcon name="alert" />
+          {brand}
+        </div>
+        <div className="workspace-tools">
+          <button className="global-search" aria-label="横断検索" aria-haspopup="dialog" onClick={() => setHeaderPanel("search")}>
+            <FluentIcon name="search" /><span>ユーザー、設定、操作履歴を検索</span><kbd>{navigator.platform.includes("Mac") ? "⌘ K" : "Ctrl K"}</kbd>
           </button>
-          <button className="icon-btn" aria-label="アカウント" aria-haspopup="dialog" title={auth.email} onClick={() => setHeaderPanel("account")}>
-            <Avatar email={auth.email} size={28} />
-          </button>
+          <div className="topbar-tools">
+            <button className="icon-btn" aria-label="テーマを切り替え" title="テーマを切り替え"
+              onClick={() => store.setTheme(store.theme === "light" ? "dark" : "light")}>
+              <FluentIcon name={store.theme === "light" ? "moon" : "sun"} />
+            </button>
+            <button className="icon-btn" aria-label="通知" aria-haspopup="dialog" title="通知" onClick={() => setHeaderPanel("notifications")}>
+              <FluentIcon name="alert" />
+            </button>
+            <button className="icon-btn" aria-label="アカウント" aria-haspopup="dialog" title={auth.email} onClick={() => setHeaderPanel("account")}>
+              <Avatar email={auth.email} size={28} />
+            </button>
+          </div>
         </div>
       </header>
       {mobileNav && <div className="nav-scrim" aria-hidden="true" onClick={closeMenu} />}
       <aside className="sidenav" id="console-navigation">
         <div className="nav-header">
-          <span>ナビゲーション</span>
           <button className="icon-btn nav-dismiss" id="nav-dismiss" aria-label="ナビゲーションを閉じる"
             onClick={closeMenu}><FluentIcon name="x" /></button>
+          {brand}
         </div>
         <NavigationView paneDisplayMode="expanded" paneOpen={compact || store.navDocked}
           value={activeScreen.id} showPaneToggle={false} paneAriaLabel="管理ナビゲーション"
