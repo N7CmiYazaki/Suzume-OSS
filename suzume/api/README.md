@@ -23,10 +23,9 @@ Suzumeの認証・ユーザー・権限管理APIです。
 cargo run --locked
 ```
 
-`DATABASE_URL` が未設定の場合はインメモリDBと以下の開発管理者で起動します。
+開発時に `DATABASE_URL` を省略すると再起動のたびに全データが消えます。永続化には PostgreSQL を設定して `cargo run -- migrate` を実行します。
 
-- `admin@example.com`
-- `dev-only-password-123`
+ユーザーが 0 件かつ `SUZUME_SETUP_KEY` が 32 文字以上のときだけ、管理画面から初期管理者を作成できます。キーは `openssl rand -hex 32` で生成し、API 側だけに設定してください。永続化した環境では初期設定後にキーを削除して再起動できます。CLI の `create-admin` も全ユーザーが 0 件の場合に限定されます。
 
 本番では `DATABASE_URL` が必須です。
 

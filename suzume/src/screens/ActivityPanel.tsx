@@ -59,7 +59,7 @@ export function ActivityPanel() {
                 <td className="actor-column">{event.actor}</td>
                 <td><time dateTime={new Date(event.time).toISOString()}>
                   <span>{date.format(event.time)}</span> {time.format(event.time)}
-                </time>{event.sample && <small className="event-sample">サンプル</small>}</td>
+                </time></td>
                 <td><StatusBadge tone={result === "成功" || result === "完了" ? "success" : "neutral"}>{result}</StatusBadge></td>
               </tr>
             );

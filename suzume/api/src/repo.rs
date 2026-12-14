@@ -21,6 +21,8 @@ pub trait Repository: Send + Sync {
     async fn find_user_by_email(&self, email: &str) -> Result<Option<UserRecord>, ApiError>;
     async fn find_user_by_id(&self, id: Uuid) -> Result<Option<UserRecord>, ApiError>;
     async fn list_users(&self) -> Result<Vec<UserRecord>, ApiError>;
+    async fn has_users(&self) -> Result<bool, ApiError>;
+    async fn create_first_user(&self, user: &UserRecord) -> Result<(), ApiError>;
     async fn create_user(&self, user: &UserRecord) -> Result<(), ApiError>;
     async fn update_user(
         &self,
@@ -117,6 +119,17 @@ impl Repository for MemoryRepo {
         let mut users: Vec<_> = self.inner.lock().await.users.values().cloned().collect();
         users.sort_by(|a, b| a.email.cmp(&b.email));
         Ok(users)
+    }
+    async fn has_users(&self) -> Result<bool, ApiError> {
+        Ok(!self.inner.lock().await.users.is_empty())
+    }
+    async fn create_first_user(&self, user: &UserRecord) -> Result<(), ApiError> {
+        let mut data = self.inner.lock().await;
+        if !data.users.is_empty() {
+            return Err(crate::setup::already_initialized());
+        }
+        data.users.insert(user.id, user.clone());
+        Ok(())
     }
     async fn create_user(&self, user: &UserRecord) -> Result<(), ApiError> {
         self.inner.lock().await.users.insert(user.id, user.clone());
@@ -348,17 +361,31 @@ impl Repository for PgRepo {
             .map(|rows| rows.into_iter().map(UserRecord::from).collect())
             .map_err(Self::db_err)
     }
+    async fn has_users(&self) -> Result<bool, ApiError> {
+        sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM users)")
+            .fetch_one(&self.pool)
+            .await
+            .map_err(Self::db_err)
+    }
+    async fn create_first_user(&self, user: &UserRecord) -> Result<(), ApiError> {
+        let mut tx = self.pool.begin().await.map_err(Self::db_err)?;
+        // Serialize setup across API instances and the CLI, including competing inserts.
+        sqlx::query("LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE")
+            .execute(&mut *tx)
+            .await
+            .map_err(Self::db_err)?;
+        if sqlx::query_scalar::<_, bool>("SELECT EXISTS(SELECT 1 FROM users)")
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(Self::db_err)?
+        {
+            return Err(crate::setup::already_initialized());
+        }
+        insert_user(&mut tx, user).await?;
+        tx.commit().await.map_err(Self::db_err)
+    }
     async fn create_user(&self, u: &UserRecord) -> Result<(), ApiError> {
-        sqlx::query(
-            "INSERT INTO users (id, email, password_hash, role, is_active, totp_enabled, totp_secret_enc, created_at, updated_at, permissions)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)",
-        )
-        .bind(u.id).bind(&u.email).bind(&u.password_hash).bind(u.role.as_str())
-        .bind(u.is_active).bind(u.totp_enabled).bind(&u.totp_secret_enc)
-        .bind(u.created_at).bind(u.updated_at)
-        .bind(u.permissions.iter().map(|permission| permission.as_str()).collect::<Vec<_>>())
-        .execute(&self.pool).await.map_err(Self::db_err)?;
-        Ok(())
+        insert_user(&mut *self.pool.acquire().await.map_err(Self::db_err)?, u).await
     }
     async fn update_user(
         &self,
@@ -689,4 +716,17 @@ pub async fn seed_dev_user(
 /// チャレンジ有効期限 (§4.6: 5分)
 pub fn challenge_expiry() -> DateTime<Utc> {
     Utc::now() + Duration::minutes(5)
+}
+
+async fn insert_user(connection: &mut sqlx::PgConnection, u: &UserRecord) -> Result<(), ApiError> {
+    sqlx::query(
+            "INSERT INTO users (id, email, password_hash, role, is_active, totp_enabled, totp_secret_enc, created_at, updated_at, permissions)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)",
+        )
+        .bind(u.id).bind(&u.email).bind(&u.password_hash).bind(u.role.as_str())
+        .bind(u.is_active).bind(u.totp_enabled).bind(&u.totp_secret_enc)
+        .bind(u.created_at).bind(u.updated_at)
+        .bind(u.permissions.iter().map(|permission| permission.as_str()).collect::<Vec<_>>())
+        .execute(connection).await.map_err(PgRepo::db_err)?;
+    Ok(())
 }

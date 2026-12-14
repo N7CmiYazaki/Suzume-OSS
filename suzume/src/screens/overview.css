@@ -55,7 +55,7 @@
 .event-cell { display: flex; align-items: center; gap: 10px; }
 .event-cell > div { min-width: 0; }
 .event-cell strong, .security-check h3 { font-size: var(--pc-type-body); font-weight: 600; }
-.event-cell small, .event-sample { display: block; line-height: var(--pc-line-caption); font-size: var(--pc-type-caption); color: var(--pc-text-tertiary); overflow-wrap: anywhere; }
+.event-cell small { display: block; line-height: var(--pc-line-caption); font-size: var(--pc-type-caption); color: var(--pc-text-tertiary); overflow-wrap: anywhere; }
 .event-icon, .check-icon { display: inline-flex; flex: none; }
 .activity-table time { display: block; color: var(--pc-text-secondary); font-size: var(--pc-type-caption); white-space: nowrap; line-height: var(--pc-line-caption); }
 .activity-table time span { color: var(--pc-text-tertiary); }

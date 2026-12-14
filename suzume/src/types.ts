@@ -15,16 +15,15 @@ export interface User {
   permissions: Permission[];
   status: "active" | "disabled";
   totpEnabled: boolean;
-  passwordHash?: string;
 }
 
 export interface AuthState {
-  mode: "demo" | "api";
+  mode: "api";
   email: string;
   role: Role;
   permissions: Permission[];
-  accessToken?: string;
-  refreshToken?: string;
+  accessToken: string;
+  refreshToken: string;
 }
 
 export interface Flash {

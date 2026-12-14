@@ -12,7 +12,7 @@ export function ConsoleSearch({ screens, onClose, onNavigate }: {
   onClose: () => void;
   onNavigate: (route: string) => void;
 }) {
-  const { auth, canAdmin, activity, users } = useStore();
+  const { auth, canAdmin, activity } = useStore();
   const token = canAdmin && auth?.mode === "api" ? auth.accessToken : undefined;
   const [query, setQuery] = useState("");
   const [remote, setRemote] = useState<{ token: string; users: User[] | null }>();
@@ -28,7 +28,7 @@ export function ConsoleSearch({ screens, onClose, onNavigate }: {
 
   const term = query.trim().toLowerCase();
   const matches = (value: string) => value.toLowerCase().includes(term);
-  const accountSource = auth?.mode === "demo" ? users : remote?.token === token ? remote?.users : undefined;
+  const accountSource = remote?.token === token ? remote?.users : undefined;
   const accounts = term && canAdmin ? accountSource?.filter((user) => matches(user.email) || matches(user.id)).slice(0, 8) ?? [] : [];
   const settings = screens.filter((screen) => matches(screen.label) || (screen.id === "roles" && matches("設定 権限")));
   const events = term ? activity.filter((entry) => {

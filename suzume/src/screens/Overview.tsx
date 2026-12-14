@@ -58,8 +58,7 @@ export function Overview() {
   }, [apiToken, retry, setUsers]);
 
   if (!auth) return null;
-  const demo = auth.mode === "demo";
-  const ready = demo || (apiToken !== undefined && loadedToken === apiToken);
+  const ready = (apiToken !== undefined && loadedToken === apiToken);
   const failed = apiToken !== undefined && failedToken === apiToken;
   const total = users.length;
   const active = users.filter((user) => user.status === "active").length;
@@ -78,7 +77,6 @@ export function Overview() {
     <div className="screen overview-screen">
       <header className="page-head overview-header">
         <div className="overview-heading"><h1>管理ダッシュボード</h1>
-          <StatusBadge tone="neutral">{demo ? "デモモード" : "API モード"}</StatusBadge>
         </div>
         <InviteUserButton disabled={Boolean(apiToken) && !ready && !failed} />
       </header>

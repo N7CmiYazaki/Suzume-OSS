@@ -160,3 +160,23 @@
   .login-card::before { margin: -18px -18px 16px; }
   .recovery-grid { grid-template-columns: 1fr; }
 }
+
+.setup-progress {
+  display: flex;
+  gap: 6px;
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0;
+  color: var(--pc-text-tertiary);
+  font-size: 12px;
+}
+.setup-progress li { flex: 1; border-bottom: 3px solid var(--pc-divider); padding-bottom: 5px; text-align: center; }
+.setup-progress [aria-current] { color: var(--pc-accent-text); border-color: var(--pc-accent); font-weight: 600; }
+.login-card:has(.setup-progress)::before { display: none; }
+.login-card .login-hint, .login-card small { color: var(--pc-text-secondary); font-size: 12px; overflow-wrap: anywhere; }
+.otp-box summary { cursor: pointer; color: var(--pc-accent-text); }
+.saved-codes { display: flex; align-items: center; gap: 6px; margin-top: 12px; }
+.challenge-time { font-size: 12px; text-align: right; color: var(--pc-text-secondary); }
+.login-hint + .field { margin-top: 12px; }
+.setup-command { display: grid; gap: 6px; margin: 16px 0; font-size: 12px; }
+.setup-command code { background: var(--pc-surface-3); border-radius: 4px; padding: 8px 12px; }

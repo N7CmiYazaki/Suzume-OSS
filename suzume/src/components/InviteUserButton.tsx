@@ -3,7 +3,6 @@ import { useCallback, useId, useState, type FormEvent } from "react";
 import { api, toUser } from "../api/client";
 import { useStore } from "../store";
 import { ROLE_LABEL, ROLES, type Role } from "../types";
-import { sha256Hex, uid } from "../util";
 import { FluentIcon } from "./FluentIcon";
 import { Field, Modal } from "./ui";
 
@@ -24,7 +23,7 @@ export function InviteUserButton({ disabled = false }: { disabled?: boolean }) {
 }
 
 function InviteUserDialog({ onClose }: { onClose: () => void }) {
-  const { auth, canManageUsers, users, setUsers, flash, recordActivity } = useStore();
+  const { auth, canManageUsers, setUsers, flash, recordActivity } = useStore();
   const formId = useId();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -39,24 +38,12 @@ function InviteUserDialog({ onClose }: { onClose: () => void }) {
     setBusy(true);
     setError("");
     try {
-      if (auth.mode === "api") {
-        const result = await api.createUser({ email: address, password, role }, auth.accessToken ?? "");
-        if (!result.ok) {
-          setError(result.error.message);
-          return;
-        }
-        setUsers((current) => [...current, toUser(result.data)]);
-      } else {
-        if (users.some((user) => user.email.toLowerCase() === address)) {
-          setError("このメールアドレスのユーザーは登録済みです。");
-          return;
-        }
-        const passwordHash = await sha256Hex(password);
-        setUsers((current) => [...current, {
-          id: uid("user"), email: address, role, passwordHash,
-          status: "active", permissions: [], totpEnabled: false,
-        }]);
+      const result = await api.createUser({ email: address, password, role }, auth.accessToken ?? "");
+      if (!result.ok) {
+        setError(result.error.message);
+        return;
       }
+      setUsers((current) => [...current, toUser(result.data)]);
       recordActivity("userCreated");
       flash("success", `${address} を登録しました。`);
       onClose();

@@ -1,19 +1,16 @@
-import { Button, Input, Select } from "@fluentui/react-components";
+import { Button, Select } from "@fluentui/react-components";
 import { useEffect, useState } from "react";
 import { FluentIcon } from "../components/FluentIcon";
-import { api, apiConfigured, toUser } from "../api/client";
+import { api, toUser } from "../api/client";
 import { InviteUserButton } from "../components/InviteUserButton";
-import { Avatar, Field, InfoBar, Modal, StatusBadge } from "../components/ui";
+import { Avatar, InfoBar, Modal, StatusBadge } from "../components/ui";
 import { useStore } from "../store";
 import { PERMISSION_LABEL, ROLE_LABEL, ROLES, type Permission, type Role, type User } from "../types";
-import { sha256Hex } from "../util";
 
 const permissions = Object.keys(PERMISSION_LABEL) as Permission[];
 
 export function UsersScreen() {
   const store = useStore();
-  const [resetUser, setResetUser] = useState<User | null>(null);
-  const [newPassword, setNewPassword] = useState("");
   const [disableUser, setDisableUser] = useState<User | null>(null);
   const [busy, setBusy] = useState(false);
   const [disableError, setDisableError] = useState("");
@@ -28,15 +25,15 @@ export function UsersScreen() {
     else filters.delete(key);
     store.navigate(filters.size ? `users?${filters}` : "users", replace);
   };
-  const [statusFilter, setStatusFilter] = useState("");
-  const apiActive = apiConfigured() && store.auth?.mode === "api";
+  const statusFilter = filters.get("status") ?? "";
+  const filtered = Boolean(query || roleFilter || totpFilter || statusFilter);
   const token = store.auth?.accessToken ?? "";
   const [loadedToken, setLoadedToken] = useState<string>();
-  const accounts = !apiActive || loadedToken === token ? store.users : [];
+  const accounts = loadedToken === token ? store.users : [];
   const detailUser = accounts.find((user) => user.id === detailId);
 
   useEffect(() => {
-    if (!apiActive || !store.canAdmin) return;
+    if (!token || !store.canAdmin) return;
     let cancelled = false;
     void api.listUsers(token).then((result) => {
       if (cancelled) return;
@@ -48,7 +45,7 @@ export function UsersScreen() {
       }
     });
     return () => { cancelled = true; };
-  }, [apiActive, store.canAdmin, token]);
+  }, [store.canAdmin, token]);
 
   const patchUser = (id: string, patch: Partial<User>) => {
     store.setUsers((users) => users.map((user) => user.id === id ? { ...user, ...patch } : user));
@@ -57,13 +54,9 @@ export function UsersScreen() {
   const changeRole = async (user: User, role: Role) => {
     if (!store.canManageUsers) return;
     setSaveError("");
-    if (apiActive) {
-      const result = await api.updateUser(user.id, { role }, token);
-      if (!result.ok) return setSaveError(result.error.message);
-      patchUser(user.id, toUser(result.data));
-    } else {
-      patchUser(user.id, { role, permissions: role === "administrator" ? user.permissions : [] });
-    }
+    const result = await api.updateUser(user.id, { role }, token);
+    if (!result.ok) return setSaveError(result.error.message);
+    patchUser(user.id, toUser(result.data));
     store.recordActivity("roleChanged");
     store.flash("success", `${user.email} のロールを ${role} に変更しました`);
   };
@@ -75,15 +68,10 @@ export function UsersScreen() {
       ? [...user.permissions, permission]
       : user.permissions.filter((item) => item !== permission);
     setBusy(true);
-    if (apiActive) {
-      const result = await api.updateUser(user.id, { permissions }, token);
-      setBusy(false);
-      if (!result.ok) return setSaveError(result.error.message);
-      patchUser(user.id, toUser(result.data));
-    } else {
-      patchUser(user.id, { permissions });
-      setBusy(false);
-    }
+    const result = await api.updateUser(user.id, { permissions }, token);
+    setBusy(false);
+    if (!result.ok) return setSaveError(result.error.message);
+    patchUser(user.id, toUser(result.data));
     store.recordActivity("permissionsChanged");
     store.flash("success", `${user.email} の権限を更新しました`);
   };
@@ -92,13 +80,9 @@ export function UsersScreen() {
     if (!disableUser) return;
     setDisableError("");
     setBusy(true);
-    if (apiActive) {
-      const result = await api.disableUser(disableUser.id, token);
-      setBusy(false);
-      if (!result.ok) return setDisableError(result.error.message);
-    } else {
-      setBusy(false);
-    }
+    const result = await api.disableUser(disableUser.id, token);
+    setBusy(false);
+    if (!result.ok) return setDisableError(result.error.message);
     patchUser(disableUser.id, { status: "disabled" });
     store.recordActivity("userDisabled");
     store.flash("success", `${disableUser.email} を無効化しました`);
@@ -128,7 +112,7 @@ export function UsersScreen() {
     <div className="screen">
       <div className="page-head">
         <div><h1>ユーザー管理</h1>
-          <p className="page-desc">アカウント、認証状態、ロールと有効/無効状態を管理します。</p>
+          <p className="page-desc">ユーザーのロール、追加権限、二要素認証の登録状況を確認できます。</p>
         </div>
         <InviteUserButton />
       </div>
@@ -152,18 +136,19 @@ export function UsersScreen() {
             <option value="missing">TOTP 未登録</option>
             <option value="enrolled">TOTP 登録済み</option>
           </Select>
-          <Select aria-label="状態で絞り込む" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+          <Select aria-label="状態で絞り込む" value={statusFilter} onChange={(event) => changeFilter("status", event.target.value)}>
             <option value="">すべての状態</option>
             <option value="active">有効</option>
             <option value="disabled">無効</option>
           </Select>
+          {filtered && <Button appearance="subtle" onClick={() => store.navigate("users")}>絞り込みを解除</Button>}
         </div>
         <div className="table-scroll" role="region" aria-label="ユーザー一覧">
           <table className="data-table users-table" role="table" aria-label="ユーザー一覧">
             <thead role="rowgroup"><tr role="row"><th scope="col">ユーザー</th><th scope="col">ロール</th><th scope="col">追加権限</th><th scope="col">TOTP</th><th scope="col">状態</th><th scope="col" className="actions-col">操作</th></tr></thead>
             <tbody role="rowgroup">
               {visibleUsers.length === 0 && <tr role="row"><td role="cell" className="table-empty" colSpan={6}>
-                {search || roleFilter || statusFilter || totpFilter ? "条件に一致するユーザーがいません。" : "表示できるユーザーがいません。"}
+                {filtered ? "条件に一致するユーザーがいません。" : "表示できるユーザーがいません。"}
               </td></tr>}
               {visibleUsers.map((user) => (
               <tr role="row" key={user.id}>
@@ -188,8 +173,6 @@ export function UsersScreen() {
                 <td role="cell"><span className="user-field-label">状態</span><StatusBadge tone={user.status === "active" ? "success" : "error"}>{user.status === "active" ? "有効" : "無効"}</StatusBadge></td>
                 <td role="cell" className="actions-col"><span className="user-field-label">操作</span>
                   <div className="row-btns">
-                    {!apiActive && <button className="icon-btn" title="パスワードを再設定" disabled={!store.canManageUsers}
-                      onClick={() => { setResetUser(user); setNewPassword(""); }}><FluentIcon name="keyRound" /></button>}
                     <button className="icon-btn danger" title="ユーザーを無効化"
                       disabled={!store.canManageUsers || user.email === store.auth?.email || user.status === "disabled"}
                       onClick={() => { setDisableError(""); setDisableUser(user); }}><FluentIcon name="trash2" /></button>
@@ -217,26 +200,12 @@ export function UsersScreen() {
         </dl>
       </Modal>}
 
-      {resetUser && (
-        <Modal title={`${resetUser.email} — パスワード再設定`} onClose={() => setResetUser(null)}
-          footer={<><Button className="btn secondary" onClick={() => setResetUser(null)}>キャンセル</Button>
-            <Button appearance="primary" className="btn primary" disabled={newPassword.length < 12} onClick={async () => {
-              patchUser(resetUser.id, { passwordHash: await sha256Hex(newPassword) });
-              setResetUser(null);
-              store.recordActivity("passwordReset");
-              store.flash("success", "パスワードを再設定しました");
-            }}><FluentIcon name="shieldCheck" />再設定</Button></>}>
-          <Field label="新しいパスワード" hint="12文字以上"><Input autoFocus type="password" value={newPassword}
-            onChange={(event) => setNewPassword(event.target.value)} autoComplete="new-password" /></Field>
-        </Modal>
-      )}
-
       {disableUser && (
         <Modal title="ユーザーを無効化" onClose={() => setDisableUser(null)}
           footer={<><Button className="btn secondary" onClick={() => setDisableUser(null)}>キャンセル</Button>
             <Button className="btn danger" disabled={busy} onClick={() => void confirmDisable()}><FluentIcon name="trash2" />無効化する</Button></>}>
           {disableError && <InfoBar tone="error" title="無効化できませんでした">{disableError} もう一度お試しください。</InfoBar>}
-          <p>{disableUser.email} を無効化します。ログインできなくなり、APIモードでは既存セッションも失効します。</p>
+          <p>{disableUser.email} を無効化します。ログインできなくなり、既存セッションも失効します。</p>
         </Modal>
       )}
     </div>

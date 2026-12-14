@@ -88,5 +88,4 @@ export const plannerScreen: ConsoleScreen = {
   icon: <FluentNavIcon name="clipboardList" />,
   selectedIcon: <FluentNavIcon name="clipboardList" selected />,
   Component: Planner,
-  isVisible: (auth) => auth.mode === "demo",
 };

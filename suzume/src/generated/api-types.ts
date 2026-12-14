@@ -98,6 +98,14 @@ export type Envelope_RevokedResponse = {
   "success": boolean;
 };
 
+export type Envelope_SetupStatus = {
+  "data": {
+    "enabled": boolean;
+    "required": boolean;
+  };
+  "success": boolean;
+};
+
 export type Envelope_TokenResponse = {
   "data": {
     "access_token": string;
@@ -178,6 +186,17 @@ export type RevokedResponse = {
   "revoked": boolean;
 };
 
+export type SetupRequest = {
+  "email": string;
+  "password": string;
+  "setup_key": string;
+};
+
+export type SetupStatus = {
+  "enabled": boolean;
+  "required": boolean;
+};
+
 export type TokenResponse = {
   "access_token": string;
   "expires_in": number;
@@ -207,6 +226,8 @@ export interface ApiOperations {
   me: { method: "GET"; path: "/api/v1/auth/me"; request: undefined; response: Envelope_MeResponse; secure: true };
   change_password: { method: "POST"; path: "/api/v1/auth/password"; request: PasswordChangeRequest; response: Envelope_PasswordChangeResponse; secure: true };
   refresh: { method: "POST"; path: "/api/v1/auth/refresh"; request: RefreshRequest; response: Envelope_TokenResponse; secure: false };
+  status: { method: "GET"; path: "/api/v1/auth/setup"; request: undefined; response: Envelope_SetupStatus; secure: false };
+  initialize: { method: "POST"; path: "/api/v1/auth/setup"; request: SetupRequest; response: Envelope_SetupStatus; secure: false };
   list_users: { method: "GET"; path: "/api/v1/auth/users"; request: undefined; response: Envelope_Vec_MeResponse; secure: true };
   create_user: { method: "POST"; path: "/api/v1/auth/users"; request: CreateUserRequest; response: Envelope_MeResponse; secure: true };
   update_user: { method: "PUT"; path: "/api/v1/auth/users/{id}"; request: UpdateUserRequest; response: Envelope_MeResponse; secure: true };

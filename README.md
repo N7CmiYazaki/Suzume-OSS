@@ -2,7 +2,7 @@
 
 Suzume は、社内ツールや業務アプリケーション向けの Web 管理コンソール基盤です。React の管理画面と Rust の認証・ユーザー管理 API を組み合わせて、業務に合わせた画面や API を追加できます。
 
-[ブラウザーでデモを開く](https://suzume.n7create.net/) · [npm パッケージ](https://www.npmjs.com/package/@mgtc.jp/suzume) · [GitHub リポジトリ](https://github.com/N7CmiYazaki/Suzume-OSS)
+[管理コンソール](https://suzume.n7create.net/) · [npm パッケージ](https://www.npmjs.com/package/@mgtc.jp/suzume) · [GitHub リポジトリ](https://github.com/N7CmiYazaki/Suzume-OSS)
 
 ## 主な機能
 
@@ -13,21 +13,17 @@ Suzume は、社内ツールや業務アプリケーション向けの Web 管�
 
 業務データの保存と、そのデータに対するアクセス制御は、追加する業務 API で実装します。
 
-## まずデモを試す
+## セットアップ
 
-[公開デモ](https://suzume.n7create.net/)はブラウザーだけで利用できます。デモ専用アカウントでログインしてください。
+この手順は本リポジトリの最新版向けです。既存の環境では API と管理画面を一緒に更新してください。ブラウザーに保存された旧デモのユーザーやパスワードは引き継ぎません。
 
-| 項目 | 値 |
-| --- | --- |
-| メールアドレス | `admin@example.com` |
-| パスワード | `dev-only-password-123` |
+1. [ソースから開発する](#ソースから開発する) の手順で Rust API と管理画面を起動します。
+2. 初回は API ディレクトリの `.env` から `SUZUME_SETUP_KEY` を確認し、画面でキー、メールアドレス、12〜256 文字のパスワードを入力します。管理者には「ユーザー管理」権限が付きます。
+3. 認証アプリで QR コードを読み取り、6 桁のコードを入力します。復旧コードを安全な場所に保存してからコンソールへ進みます。中断した場合は作成済みのアカウントでログインします。
 
-手元で試す場合は、Node.js 22 以降の環境で次を実行し、`http://127.0.0.1:4173/` を開きます。同じデモ用アカウントでログインできます。
+既存のユーザーがいる場合はログイン画面を表示します。既存の `.env` にキーがなく初期設定が必要な場合は、`openssl rand -hex 32` で生成した値を `SUZUME_SETUP_KEY` に設定し、API を再起動してください。キーをフロントエンドの環境変数や Git に保存しないでください。
 
-```sh
-npm install @mgtc.jp/suzume
-npx suzume
-```
+GitHub Pages は管理画面の静的配信のみです。認証には同一オリジンの `/api/v1/auth/` を Rust API に転送するか、リポジトリ変数 `VITE_API_URL` と API 側の HTTPS・CORS 設定が必要です。API に接続できない場合は接続案内を表示します。
 
 ## 管理画面と API をまとめて導入する
 
@@ -41,7 +37,7 @@ npm ci
 npm run dev
 ```
 
-`my-app/` に管理画面と選んだ API を展開します。指定なしでは `api/` に Rust の認証・ユーザー管理 API を配置します。別の言語を選ぶ場合は `npx suzume init my-app --project --language go` のように指定してください。API の起動と接続手順は生成先の README に記載しています。
+`my-app/` に管理画面と選んだ API を展開します。別ターミナルで `my-app/api` に移動し、`cargo run --locked` で Rust API を起動します。`npx suzume` で配信するビルド済み画面もローカルのポート 8080 を使用します。指定なしでは `api/` に Rust の認証・ユーザー管理 API を配置します。別の言語を選ぶ場合は `npx suzume init my-app --project --language go` のように指定してください。API の起動と接続手順は生成先の README に記載しています。
 
 既存のプロジェクトへの導入では、展開先にまだ存在しないディレクトリを指定します。
 
@@ -53,7 +49,7 @@ npm run dev
 npm pkg set 'scripts.suzume:latest=npm install @mgtc.jp/suzume@latest --prefer-online && suzume'
 ```
 
-以降は `npm run suzume:latest` で起動します。実行時に npm の `latest` を確認し、必要に応じてインストール済みの Suzume とロックファイルを更新してからデモを起動します。すぐに更新だけ行う場合は `npm install @mgtc.jp/suzume@latest` を使います。展開済みのアプリは独立したソースとして管理し、新版を取り込む場合は別のディレクトリへ展開して必要な変更を反映します。
+以降は `npm run suzume:latest` で起動します。実行時に npm の `latest` を確認し、必要に応じてインストール済みの Suzume とロックファイルを更新してからコンソールを起動します。すぐに更新だけ行う場合は `npm install @mgtc.jp/suzume@latest` を使います。展開済みのアプリは独立したソースとして管理し、新版を取り込む場合は別のディレクトリへ展開して必要な変更を反映します。
 
 ## API プロジェクトを作る
 
@@ -90,10 +86,10 @@ cargo run --locked
 ```sh
 cd suzume
 npm ci
-VITE_API_MODE=true npm run dev
+npm run dev
 ```
 
-Vite が表示する URL を開き、開発用アカウントでログインして TOTP を登録します。既定の開発設定ではデータをメモリに保存します。PostgreSQL を使う場合のマイグレーションや初期管理者の作成手順は、API のドキュメントを参照してください。[Suzume API のドキュメント](https://github.com/N7CmiYazaki/Suzume-OSS/blob/main/suzume/api/README.md)
+Vite が表示する URL を開き、初期管理者を作成して TOTP を登録します。既定の開発設定ではデータをメモリに保存します。PostgreSQL を使う場合のマイグレーションや初期管理者の作成手順は、API のドキュメントを参照してください。[Suzume API のドキュメント](https://github.com/N7CmiYazaki/Suzume-OSS/blob/main/suzume/api/README.md)
 
 ## ドキュメント
 

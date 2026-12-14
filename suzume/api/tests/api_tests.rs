@@ -427,3 +427,49 @@ async fn permissions_apply_to_existing_sessions_and_are_cleared_on_demotion() {
     let (status, _) = call(&state, "GET", create_url, None, Some(&member_token)).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
 }
+
+#[tokio::test]
+async fn setup_is_guarded_and_only_one_request_wins() {
+    let mut state = AppState::new(settings(), Arc::new(MemoryRepo::new()));
+    let path = "/api/v1/auth/setup";
+    let key = "a".repeat(64);
+    let body = json!({"email":"Owner@example.org","password":"long-password-123","setup_key":key});
+    assert_eq!(
+        call(&state, "POST", path, Some(body.clone()), None).await.0,
+        StatusCode::FORBIDDEN
+    );
+    state.setup_key = Some(key);
+    let mut bad = body.clone();
+    bad["setup_key"] = json!("wrong");
+    assert_eq!(
+        call(&state, "POST", path, Some(bad), None).await.0,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        call(&state, "GET", path, None, None).await.1["data"]["required"],
+        true
+    );
+    let mut invalid = body.clone();
+    invalid["password"] = json!("short");
+    assert_eq!(
+        call(&state, "POST", path, Some(invalid), None).await.0,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    let (a, b) = tokio::join!(
+        call(&state, "POST", path, Some(body.clone()), None),
+        call(&state, "POST", path, Some(body), None)
+    );
+    let mut statuses = [a.0, b.0];
+    statuses.sort();
+    assert_eq!(statuses, [StatusCode::OK, StatusCode::CONFLICT]);
+    let users = state.repo.list_users().await.unwrap();
+    assert_eq!(users.len(), 1);
+    assert_eq!(users[0].email, "owner@example.org");
+    assert_eq!(users[0].role, Role::Administrator);
+    assert_eq!(users[0].permissions, vec![Permission::ManageUsers]);
+    assert!(!users[0].totp_enabled);
+    assert_eq!(
+        call(&state, "GET", path, None, None).await.1["data"]["required"],
+        false
+    );
+}

@@ -29,7 +29,6 @@ jobs:
       - name: Build and pack Suzume
         id: package
         env:
-          VITE_API_MODE: 'false'
           VITE_API_URL: ''
         run: |
           npm ci

@@ -59,9 +59,9 @@ function copyApi(language, target) {
     for (const file of rustFiles) {
       cpSync(fileURLToPath(new URL(file, rust)), join(target, file), { recursive: true });
     }
-    const keys = ["JWT_SIGNING_KEY", "TOTP_ENCRYPTION_KEY"];
+    const keys = ["JWT_SIGNING_KEY", "TOTP_ENCRYPTION_KEY", "SUZUME_SETUP_KEY"];
     const env = readFileSync(new URL(".env.example", rust), "utf8").replace(
-      /^(JWT_SIGNING_KEY|TOTP_ENCRYPTION_KEY)=$/gm, (_line, key) => `${key}=${randomBytes(32).toString("hex")}`,
+      /^(JWT_SIGNING_KEY|TOTP_ENCRYPTION_KEY|SUZUME_SETUP_KEY)=$/gm, (_line, key) => `${key}=${randomBytes(32).toString("hex")}`,
     );
     if (keys.some((key) => !new RegExp(`^${key}=[a-f0-9]{64}$`, "m").test(env))) {
       throw new Error("The Rust API template is missing development key settings.");

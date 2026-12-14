@@ -9,6 +9,7 @@ pub mod repo;
 mod request_id;
 mod schemas;
 mod security;
+pub mod setup;
 mod tokens;
 mod totp;
 
@@ -31,6 +32,7 @@ pub struct AppState {
     pub settings: Settings,
     pub repo: SharedRepo,
     pub limiter: RateLimiter,
+    pub setup_key: Option<String>,
 }
 
 impl AppState {
@@ -40,6 +42,7 @@ impl AppState {
             settings,
             repo,
             limiter,
+            setup_key: None,
         }
     }
 }
@@ -57,6 +60,8 @@ struct HealthResponse {
         description = "Reusable authentication, TOTP, session, user and authorization API"
     ),
     paths(
+        setup::status,
+        setup::initialize,
         auth::login,
         auth::verify_2fa,
         auth::enroll_2fa,
@@ -75,6 +80,8 @@ struct HealthResponse {
         ready
     ),
     components(schemas(
+        setup::SetupRequest,
+        setup::SetupStatus,
         auth::CreateUserRequest,
         auth::UpdateUserRequest,
         schemas::LoginRequest,
@@ -121,6 +128,7 @@ pub fn openapi_doc() -> utoipa::openapi::OpenApi {
 
 pub fn app(state: AppState) -> Router {
     let auth_routes = Router::new()
+        .route("/setup", get(setup::status).post(setup::initialize))
         .route("/login", post(auth::login))
         .route("/2fa/verify", post(auth::verify_2fa))
         .route("/2fa/enroll", post(auth::enroll_2fa))

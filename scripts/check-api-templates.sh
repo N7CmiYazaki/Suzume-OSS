@@ -18,6 +18,7 @@ cli=./node_modules/.bin/suzume
 "$cli" init
 test -f suzume-api/src/auth.rs
 test -f suzume-api/migrations/0006_unify_administrator.sql
+grep -Eq '^SUZUME_SETUP_KEY=[[:xdigit:]]{64}$' suzume-api/.env
 grep -Eq '^JWT_SIGNING_KEY=[[:xdigit:]]{64}$' suzume-api/.env
 grep -Eq '^TOTP_ENCRYPTION_KEY=[[:xdigit:]]{64}$' suzume-api/.env
 if "$cli" init suzume-api; then

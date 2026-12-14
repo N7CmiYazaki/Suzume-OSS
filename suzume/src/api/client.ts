@@ -6,6 +6,7 @@ import type {
   ErrorBody,
   MeResponse,
   TokenResponse,
+  SetupStatus,
 } from "../generated/api-types";
 
 export type ApiError = ErrorBody;
@@ -22,9 +23,6 @@ export type ApiUser = Omit<MeResponse, "role"> & { role: Role };
 const env = (import.meta as unknown as { env: Record<string, string> }).env;
 const API_URL = (env.VITE_API_URL ?? "").replace(/\/$/, "");
 
-export const apiConfigured = () =>
-  env.VITE_API_MODE === "true" || API_URL.length > 0;
-
 async function request<T>(
   method: string,
   path: string,
@@ -34,6 +32,7 @@ async function request<T>(
   try {
     const response = await fetch(`${API_URL}${path}`, {
       method,
+      cache: "no-store",
       headers: {
         "content-type": "application/json",
         ...(token ? { authorization: `Bearer ${token}` } : {}),
@@ -65,6 +64,9 @@ async function request<T>(
 }
 
 export const api = {
+  setupStatus: () => request<SetupStatus>("GET", "/api/v1/auth/setup"),
+  setup: (email: string, password: string, setup_key: string) =>
+    request<SetupStatus>("POST", "/api/v1/auth/setup", { email, password, setup_key }),
   login: (email: string, password: string) =>
     request<Challenge>("POST", "/api/v1/auth/login", { email, password }),
   enroll: (challengeId: string) =>

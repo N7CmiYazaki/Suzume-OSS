@@ -7,7 +7,7 @@ use std::{env, net::SocketAddr, sync::Arc};
 use sqlx::postgres::PgPoolOptions;
 use tracing_subscriber::EnvFilter;
 
-use suzume_api::{app, AppState, MemoryRepo, PgRepo, Settings};
+use suzume_api::{app, AppState, MemoryRepo, PgRepo, Repository, Settings};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -52,15 +52,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         let email = env::var("ADMIN_EMAIL").map_err(|_| "ADMIN_EMAIL is required")?;
         let password = env::var("ADMIN_PASSWORD").map_err(|_| "ADMIN_PASSWORD is required")?;
         let repo = PgRepo::new(pool);
-        let id = suzume_api::repo::seed_dev_user(
-            &repo,
-            &email,
-            &password,
-            suzume_api::models::Role::Administrator,
-            vec![suzume_api::models::Permission::ManageUsers],
-        )
-        .await?;
-        tracing::info!(%id, %email, "administrator ready");
+        let admin = suzume_api::setup::first_admin(email, password).await?;
+        repo.create_first_user(&admin).await?;
+        tracing::info!(id = %admin.id, "administrator ready");
         return Ok(());
     }
 
@@ -78,17 +72,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             tracing::warn!(
                 "DATABASE_URL is not set — using in-memory repository (development only)"
             );
-            let memory = MemoryRepo::new();
-            // 開発用シード (本番は /auth/users または migrate 後の CLI で作成 §11.3)
-            suzume_api::repo::seed_dev_user(
-                &memory,
-                &env::var("DEV_ADMIN_EMAIL").unwrap_or_else(|_| "admin@example.com".into()),
-                &env::var("DEV_ADMIN_PASSWORD").unwrap_or_else(|_| "dev-only-password-123".into()),
-                suzume_api::models::Role::Administrator,
-                vec![suzume_api::models::Permission::ManageUsers],
-            )
-            .await?;
-            Arc::new(memory)
+            Arc::new(MemoryRepo::new())
         }
     };
 
@@ -97,6 +81,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let listener = tokio::net::TcpListener::bind(address).await?;
 
     tracing::info!(%address, env = %settings.app_env, "Suzume API listening");
-    axum::serve(listener, app(AppState::new(settings, repo))).await?;
+    let mut state = AppState::new(settings, repo);
+    state.setup_key = env::var("SUZUME_SETUP_KEY")
+        .ok()
+        .filter(|key| key.trim().len() >= 32);
+    axum::serve(listener, app(state)).await?;
     Ok(())
 }

@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-デモには `admin@example.com` と `dev-only-password-123` でログインできます。本番用のビルドには `npm run build` を使います。
+本番用のビルドには `npm run build` を使います。
 
 ## API を起動する
 
@@ -24,6 +24,6 @@ cd api
 cargo run --locked
 ```
 
-プロジェクトのルートで `.env.example` を `.env` にコピーし、`VITE_API_MODE=true` に変更して Vite を再起動すると、コンソールが Rust API に接続します。C++・Go・JavaScript・TypeScript のテンプレートを選んだ場合は、コンソールをデモモードで起動して UI を開発できます。
+初回は `api/.env` の `SUZUME_SETUP_KEY` を入力して Administrator を作成し、TOTP 登録と復旧コードの保存を行います。Vite はポート 8080 の API に接続します。永続化には PostgreSQL を使用してください。Rust 以外のテンプレートには認証 API が含まれていません。
 
 独自の画面を追加する方法は [コンソール開発ガイド](https://github.com/N7CmiYazaki/Suzume-OSS/blob/main/suzume/README.md#独自画面を追加する) を参照してください。
