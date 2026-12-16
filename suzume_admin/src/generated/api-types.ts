@@ -24,10 +24,6 @@ export type EnrollConfirmRequest = {
   "code": string;
 };
 
-export type EnrollConfirmResponse = (TokenResponse) & ({
-  "recovery_codes": string[];
-});
-
 export type EnrollRequest = {
   "challenge_id": string;
 };
@@ -52,13 +48,6 @@ export type Envelope_DisabledResponse = {
   "data": {
     "disabled": boolean;
   };
-  "success": boolean;
-};
-
-export type Envelope_EnrollConfirmResponse = {
-  "data": (TokenResponse) & ({
-    "recovery_codes": string[];
-  });
   "success": boolean;
 };
 
@@ -160,11 +149,6 @@ export type PasswordChangeResponse = {
   "sessions_revoked": boolean;
 };
 
-export type RecoveryRequest = {
-  "challenge_id": string;
-  "code": string;
-};
-
 export type RefreshRequest = {
   "refresh_token": string;
 };
@@ -191,9 +175,8 @@ export type UpdateUserRequest = {
 };
 
 export interface ApiOperations {
-  confirm_2fa: { method: "POST"; path: "/api/v1/auth/2fa/confirm"; request: EnrollConfirmRequest; response: Envelope_EnrollConfirmResponse; secure: false };
+  confirm_2fa: { method: "POST"; path: "/api/v1/auth/2fa/confirm"; request: EnrollConfirmRequest; response: Envelope_TokenResponse; secure: false };
   enroll_2fa: { method: "POST"; path: "/api/v1/auth/2fa/enroll"; request: EnrollRequest; response: Envelope_EnrollResponse; secure: false };
-  recovery: { method: "POST"; path: "/api/v1/auth/2fa/recovery"; request: RecoveryRequest; response: Envelope_TokenResponse; secure: false };
   verify_2fa: { method: "POST"; path: "/api/v1/auth/2fa/verify"; request: TotpVerifyRequest; response: Envelope_TokenResponse; secure: false };
   login: { method: "POST"; path: "/api/v1/auth/login"; request: LoginRequest; response: Envelope_ChallengeResponse; secure: false };
   logout: { method: "POST"; path: "/api/v1/auth/logout"; request: LogoutRequest; response: Envelope_RevokedResponse; secure: false };

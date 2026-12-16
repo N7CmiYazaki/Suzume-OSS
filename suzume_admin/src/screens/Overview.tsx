@@ -28,7 +28,7 @@ export function Overview() {
       <section className="panel intro-panel">
         <div><h2>組み込み済みの基盤機能</h2><p>ブラウザUI、API、OpenAPI、永続化マイグレーションを一つの独立アプリとして保持しています。</p></div>
         <div className="feature-list">
-          <span>Argon2id パスワード</span><span>TOTP + リカバリーコード</span>
+          <span>Argon2id パスワード</span><span>TOTP</span>
           <span>JWT + Refresh rotation</span><span>ロールベース認可</span>
           <span>ユーザー停止 / セッション失効</span><span>OpenAPI / Swagger UI</span>
         </div>

@@ -5,7 +5,7 @@ Suzumeの認証・ユーザー・権限管理APIです。
 ## 提供機能
 
 - Argon2idによるパスワード認証
-- TOTP登録・検証、リカバリーコード
+- TOTP登録・検証
 - 短命JWTとRefresh tokenローテーション
 - セッション停止、全セッション失効
 - `administrator / editor / viewer` のロールと、Administrator への個別権限付与

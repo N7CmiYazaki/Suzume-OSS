@@ -47,21 +47,6 @@ pub struct EnrollConfirmRequest {
     pub code: String,
 }
 
-#[derive(Serialize, ToSchema)]
-pub struct EnrollConfirmResponse {
-    #[serde(flatten)]
-    pub tokens: TokenResponse,
-    /// リカバリーコードは一度だけ表示 (§4.4-9)
-    pub recovery_codes: Vec<String>,
-}
-
-#[derive(Debug, Deserialize, Validate, ToSchema)]
-pub struct RecoveryRequest {
-    pub challenge_id: String,
-    #[validate(length(min = 4, max = 32))]
-    pub code: String,
-}
-
 #[derive(Serialize, ToSchema, Clone)]
 pub struct TokenResponse {
     pub access_token: String,

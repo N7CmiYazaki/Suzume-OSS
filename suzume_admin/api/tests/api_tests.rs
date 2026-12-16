@@ -273,7 +273,7 @@ async fn admin_cannot_disable_users_and_super_admin_cannot_demote_self() {
 }
 
 #[tokio::test]
-async fn recovery_code_is_single_use() {
+async fn only_totp_can_complete_login_after_enrollment() {
     let state = state_with_user(
         "owner@example.com",
         suzume_admin_api::models::Role::SuperAdmin,
@@ -308,7 +308,8 @@ async fn recovery_code_is_single_use() {
         None,
     )
     .await;
-    let recovery_code = confirmed["data"]["recovery_codes"][0].as_str().unwrap();
+    assert!(confirmed["data"]["access_token"].is_string());
+    assert!(confirmed["data"].get("recovery_codes").is_none());
 
     let (_, next_challenge) = call(
         &state,
@@ -319,32 +320,25 @@ async fn recovery_code_is_single_use() {
     )
     .await;
     let next_challenge_id = next_challenge["data"]["challenge_id"].as_str().unwrap();
-    let (first_status, _) = call(
+    let path = "/api/v1/auth/2fa/recovery";
+    let (status, response) = call(
         &state,
         "POST",
-        "/api/v1/auth/2fa/recovery",
-        Some(json!({"challenge_id": next_challenge_id, "code": recovery_code})),
+        path,
+        Some(json!({"challenge_id": next_challenge_id, "code": "ABCD-EFGH"})),
         None,
     )
     .await;
-    assert_eq!(first_status, StatusCode::OK);
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert!(response.is_null());
+    let (_, spec) = call(&state, "GET", "/openapi.json", None, None).await;
+    assert!(spec["paths"].get(path).is_none());
 
-    let (_, final_challenge) = call(
-        &state,
-        "POST",
-        "/api/v1/auth/login",
-        Some(json!({"email": "owner@example.com", "password": "test-password-123"})),
-        None,
-    )
-    .await;
-    let final_challenge_id = final_challenge["data"]["challenge_id"].as_str().unwrap();
-    let (reuse_status, _) = call(
-        &state,
-        "POST",
-        "/api/v1/auth/2fa/recovery",
-        Some(json!({"challenge_id": final_challenge_id, "code": recovery_code})),
-        None,
-    )
-    .await;
-    assert_eq!(reuse_status, StatusCode::UNAUTHORIZED);
+    let (status, verified) = call(
+        &state, "POST", "/api/v1/auth/2fa/verify",
+        Some(json!({"challenge_id": next_challenge_id, "code": totp_code(secret, "owner@example.com")})), None,
+    ).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(verified["data"]["access_token"].is_string());
+    assert!(verified["data"]["refresh_token"].is_string());
 }

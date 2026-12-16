@@ -1,7 +1,6 @@
 import type { Permission, Role, User } from "../types";
 import type {
   ChallengeResponse,
-  EnrollConfirmResponse,
   EnrollResponse,
   ErrorBody,
   MeResponse,
@@ -17,7 +16,6 @@ export type ApiResult<T> =
 export type Challenge = ChallengeResponse;
 export type Tokens = TokenResponse;
 export type Enrollment = EnrollResponse;
-export type ConfirmEnrollment = EnrollConfirmResponse;
 export type ApiUser = Omit<MeResponse, "role"> & { role: Role };
 
 const env = (import.meta as unknown as { env: Record<string, string> }).env;
@@ -76,11 +74,9 @@ export const api = {
   enroll: (challengeId: string) =>
     request<Enrollment>("POST", "/api/v1/auth/2fa/enroll", { challenge_id: challengeId }),
   confirm: (challengeId: string, code: string) =>
-    request<ConfirmEnrollment>("POST", "/api/v1/auth/2fa/confirm", { challenge_id: challengeId, code }),
+    request<Tokens>("POST", "/api/v1/auth/2fa/confirm", { challenge_id: challengeId, code }),
   verify: (challengeId: string, code: string) =>
     request<Tokens>("POST", "/api/v1/auth/2fa/verify", { challenge_id: challengeId, code }),
-  recover: (challengeId: string, code: string) =>
-    request<Tokens>("POST", "/api/v1/auth/2fa/recovery", { challenge_id: challengeId, code }),
   refresh: (refreshToken: string) =>
     request<Tokens>("POST", "/api/v1/auth/refresh", { refresh_token: refreshToken }),
   logout: (refreshToken: string) =>

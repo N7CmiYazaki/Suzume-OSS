@@ -7,7 +7,7 @@ Kotobukiの管理基盤をCMSから分離した、再利用可能な認証・ユ
 ## 含まれる機能
 
 - パスワード + TOTPログイン
-- 初回TOTP登録、QRコード、リカバリーコード
+- 初回TOTP登録、QRコード
 - JWT / Refresh tokenセッション
 - ユーザー作成、ロール変更、停止、デモ用パスワード再設定
 - `super_admin / admin / editor / viewer` の権限マトリクス

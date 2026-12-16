@@ -10,17 +10,15 @@ use crate::{
     models::{Challenge, Role, SessionRecord, UserRecord},
     repo::challenge_expiry,
     schemas::{
-        ChallengeResponse, DisabledResponse, EnrollConfirmRequest, EnrollConfirmResponse,
-        EnrollRequest, EnrollResponse, Envelope, LoginRequest, LogoutRequest, MeResponse,
-        PasswordChangeRequest, PasswordChangeResponse, RecoveryRequest, RefreshRequest,
-        RevokedResponse, TokenResponse, TotpVerifyRequest,
+        ChallengeResponse, DisabledResponse, EnrollConfirmRequest, EnrollRequest, EnrollResponse,
+        Envelope, LoginRequest, LogoutRequest, MeResponse, PasswordChangeRequest,
+        PasswordChangeResponse, RefreshRequest, RevokedResponse, TokenResponse, TotpVerifyRequest,
     },
     security, tokens, totp, AppState,
 };
 
 const CHALLENGE_TTL_SECONDS: i64 = 300;
 const PENDING_TOTP_MINUTES: i64 = 10;
-const RECOVERY_CODE_COUNT: usize = 8;
 
 /// ログイン試行制限 (§5.3): アカウント 5回/分 + IP 20回/分
 async fn login_rate_ok(state: &AppState, email: &str, ip: &str) -> bool {
@@ -247,7 +245,7 @@ pub async fn enroll_2fa(
     post, path = "/api/v1/auth/2fa/confirm",
     request_body = EnrollConfirmRequest,
     responses(
-        (status = 200, description = "TOTP activated; recovery codes shown once", body = Envelope<EnrollConfirmResponse>),
+        (status = 200, description = "TOTP activated and tokens issued", body = Envelope<TokenResponse>),
         (status = 401, description = "Invalid code", body = crate::errors::ErrorEnvelope)
     ),
     tag = "auth"
@@ -255,7 +253,7 @@ pub async fn enroll_2fa(
 pub async fn confirm_2fa(
     State(state): State<AppState>,
     Json(input): Json<EnrollConfirmRequest>,
-) -> Result<Json<Envelope<EnrollConfirmResponse>>, ApiError> {
+) -> Result<Json<Envelope<TokenResponse>>, ApiError> {
     input.validate().map_err(|_| {
         ApiError::bad_request("AUTH_INVALID_INPUT", "Invalid confirmation request.")
     })?;
@@ -298,89 +296,11 @@ pub async fn confirm_2fa(
         .set_totp(user.id, true, Some(enc.clone()))
         .await?;
 
-    // リカバリーコード生成 (一度だけ表示 §4.4-9)
-    let codes: Vec<String> = (0..RECOVERY_CODE_COUNT)
-        .map(|_| security::recovery_code())
-        .collect();
-    let hashes = codes
-        .iter()
-        .map(|c| security::sha256_hex(&c.to_uppercase()))
-        .collect();
-    state.repo.replace_recovery_codes(user.id, hashes).await?;
-
     state.repo.delete_challenge(challenge.id).await?;
     let mut updated = user.clone();
     updated.totp_enabled = true;
     let tokens = issue_tokens(&state, &updated).await?;
     audit(&state, Some(user.id), "2fa_confirm", "success").await;
-    Ok(Json(Envelope::ok(EnrollConfirmResponse {
-        tokens,
-        recovery_codes: codes,
-    })))
-}
-
-/* ---------- POST /auth/2fa/recovery (§4.5) ---------- */
-#[utoipa::path(
-    post, path = "/api/v1/auth/2fa/recovery",
-    request_body = RecoveryRequest,
-    responses(
-        (status = 200, description = "Recovery code accepted; tokens issued", body = Envelope<TokenResponse>),
-        (status = 401, description = "Invalid or used code", body = crate::errors::ErrorEnvelope)
-    ),
-    tag = "auth"
-)]
-pub async fn recovery(
-    State(state): State<AppState>,
-    Json(input): Json<RecoveryRequest>,
-) -> Result<Json<Envelope<TokenResponse>>, ApiError> {
-    input
-        .validate()
-        .map_err(|_| ApiError::bad_request("AUTH_INVALID_INPUT", "Invalid recovery request."))?;
-    if !state
-        .limiter
-        .check(&format!("recovery:{}", input.challenge_id), 5, 60)
-        .await
-    {
-        return Err(ApiError::too_many_requests());
-    }
-    let challenge = load_challenge(&state, &input.challenge_id).await?;
-    let user = state
-        .repo
-        .find_user_by_id(challenge.user_id)
-        .await?
-        .ok_or_else(|| {
-            ApiError::unauthorized(
-                "AUTH_CHALLENGE_INVALID",
-                "Authentication challenge is invalid.",
-            )
-        })?;
-    let normalized = input.code.trim().to_uppercase();
-    let hash = security::sha256_hex(&normalized);
-    let record = state
-        .repo
-        .find_recovery(user.id, &hash)
-        .await?
-        .filter(|r| r.used_at.is_none());
-    let record = match record {
-        Some(r) => r,
-        None => {
-            audit(&state, Some(user.id), "recovery_login", "failure").await;
-            return Err(ApiError::unauthorized(
-                "AUTH_INVALID_CODE",
-                "Authentication failed.",
-            ));
-        }
-    };
-    if !state.repo.mark_recovery_used(record.id).await? {
-        audit(&state, Some(user.id), "recovery_login", "reused").await;
-        return Err(ApiError::unauthorized(
-            "AUTH_INVALID_CODE",
-            "Authentication failed.",
-        ));
-    }
-    state.repo.delete_challenge(challenge.id).await?;
-    let tokens = issue_tokens(&state, &user).await?;
-    audit(&state, Some(user.id), "recovery_login", "success").await;
     Ok(Json(Envelope::ok(tokens)))
 }
 

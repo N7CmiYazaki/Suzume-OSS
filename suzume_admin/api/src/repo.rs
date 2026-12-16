@@ -10,7 +10,7 @@ use tokio::sync::Mutex;
 use uuid::Uuid;
 
 use crate::errors::ApiError;
-use crate::models::{AuditRecord, Challenge, RecoveryCodeRecord, Role, SessionRecord, UserRecord};
+use crate::models::{AuditRecord, Challenge, Role, SessionRecord, UserRecord};
 
 #[async_trait]
 pub trait Repository: Send + Sync {
@@ -39,18 +39,6 @@ pub trait Repository: Send + Sync {
     async fn revoke_session(&self, id: Uuid) -> Result<(), ApiError>;
     async fn revoke_all_sessions(&self, user_id: Uuid) -> Result<(), ApiError>;
 
-    async fn replace_recovery_codes(
-        &self,
-        user_id: Uuid,
-        hashes: Vec<String>,
-    ) -> Result<(), ApiError>;
-    async fn find_recovery(
-        &self,
-        user_id: Uuid,
-        hash: &str,
-    ) -> Result<Option<RecoveryCodeRecord>, ApiError>;
-    async fn mark_recovery_used(&self, id: Uuid) -> Result<bool, ApiError>;
-
     async fn append_audit(
         &self,
         user_id: Option<Uuid>,
@@ -71,7 +59,6 @@ pub type SharedRepo = Arc<dyn Repository>;
 struct MemInner {
     users: HashMap<Uuid, UserRecord>,
     sessions: HashMap<Uuid, SessionRecord>,
-    recovery: HashMap<Uuid, RecoveryCodeRecord>,
     challenges: HashMap<Uuid, Challenge>,
     pub audit: Vec<AuditRecord>,
 }
@@ -200,49 +187,6 @@ impl Repository for MemoryRepo {
             s.revoked_at = Some(Utc::now());
         }
         Ok(())
-    }
-    async fn replace_recovery_codes(
-        &self,
-        user_id: Uuid,
-        hashes: Vec<String>,
-    ) -> Result<(), ApiError> {
-        let mut g = self.inner.lock().await;
-        g.recovery.retain(|_, r| r.user_id != user_id);
-        for hash in hashes {
-            let rec = RecoveryCodeRecord {
-                id: Uuid::new_v4(),
-                user_id,
-                code_hash: hash,
-                used_at: None,
-                created_at: Utc::now(),
-            };
-            g.recovery.insert(rec.id, rec);
-        }
-        Ok(())
-    }
-    async fn find_recovery(
-        &self,
-        user_id: Uuid,
-        hash: &str,
-    ) -> Result<Option<RecoveryCodeRecord>, ApiError> {
-        Ok(self
-            .inner
-            .lock()
-            .await
-            .recovery
-            .values()
-            .find(|r| r.user_id == user_id && r.code_hash == hash)
-            .cloned())
-    }
-    async fn mark_recovery_used(&self, id: Uuid) -> Result<bool, ApiError> {
-        if let Some(r) = self.inner.lock().await.recovery.get_mut(&id) {
-            if r.used_at.is_some() {
-                return Ok(false);
-            }
-            r.used_at = Some(Utc::now());
-            return Ok(true);
-        }
-        Ok(false)
     }
     async fn append_audit(
         &self,
@@ -436,49 +380,6 @@ impl Repository for PgRepo {
         .map_err(Self::db_err)?;
         Ok(())
     }
-    async fn replace_recovery_codes(
-        &self,
-        user_id: Uuid,
-        hashes: Vec<String>,
-    ) -> Result<(), ApiError> {
-        let mut tx = self.pool.begin().await.map_err(Self::db_err)?;
-        sqlx::query("DELETE FROM recovery_codes WHERE user_id = $1")
-            .bind(user_id)
-            .execute(&mut *tx)
-            .await
-            .map_err(Self::db_err)?;
-        for hash in hashes {
-            sqlx::query("INSERT INTO recovery_codes (id, user_id, code_hash, created_at) VALUES ($1,$2,$3,NOW())")
-                .bind(Uuid::new_v4()).bind(user_id).bind(hash).execute(&mut *tx).await.map_err(Self::db_err)?;
-        }
-        tx.commit().await.map_err(Self::db_err)?;
-        Ok(())
-    }
-    async fn find_recovery(
-        &self,
-        user_id: Uuid,
-        hash: &str,
-    ) -> Result<Option<RecoveryCodeRecord>, ApiError> {
-        sqlx::query_as::<_, RecoveryRow>(
-            "SELECT * FROM recovery_codes WHERE user_id = $1 AND code_hash = $2",
-        )
-        .bind(user_id)
-        .bind(hash)
-        .fetch_optional(&self.pool)
-        .await
-        .map(|row| row.map(RecoveryCodeRecord::from))
-        .map_err(Self::db_err)
-    }
-    async fn mark_recovery_used(&self, id: Uuid) -> Result<bool, ApiError> {
-        let result = sqlx::query(
-            "UPDATE recovery_codes SET used_at = NOW() WHERE id = $1 AND used_at IS NULL",
-        )
-        .bind(id)
-        .execute(&self.pool)
-        .await
-        .map_err(Self::db_err)?;
-        Ok(result.rows_affected() == 1)
-    }
     async fn append_audit(
         &self,
         user_id: Option<Uuid>,
@@ -574,25 +475,6 @@ impl From<SessionRow> for SessionRecord {
             refresh_token_hash: r.refresh_token_hash,
             expires_at: r.expires_at,
             revoked_at: r.revoked_at,
-            created_at: r.created_at,
-        }
-    }
-}
-#[derive(sqlx::FromRow)]
-struct RecoveryRow {
-    id: Uuid,
-    user_id: Uuid,
-    code_hash: String,
-    used_at: Option<DateTime<Utc>>,
-    created_at: DateTime<Utc>,
-}
-impl From<RecoveryRow> for RecoveryCodeRecord {
-    fn from(r: RecoveryRow) -> Self {
-        Self {
-            id: r.id,
-            user_id: r.user_id,
-            code_hash: r.code_hash,
-            used_at: r.used_at,
             created_at: r.created_at,
         }
     }

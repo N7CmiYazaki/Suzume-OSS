@@ -61,7 +61,6 @@ struct HealthResponse {
         auth::verify_2fa,
         auth::enroll_2fa,
         auth::confirm_2fa,
-        auth::recovery,
         auth::refresh,
         auth::logout,
         auth::logout_all,
@@ -83,8 +82,6 @@ struct HealthResponse {
         schemas::EnrollRequest,
         schemas::EnrollResponse,
         schemas::EnrollConfirmRequest,
-        schemas::EnrollConfirmResponse,
-        schemas::RecoveryRequest,
         schemas::TokenResponse,
         schemas::RefreshRequest,
         schemas::LogoutRequest,
@@ -124,7 +121,6 @@ pub fn app(state: AppState) -> Router {
         .route("/2fa/verify", post(auth::verify_2fa))
         .route("/2fa/enroll", post(auth::enroll_2fa))
         .route("/2fa/confirm", post(auth::confirm_2fa))
-        .route("/2fa/recovery", post(auth::recovery))
         .route("/refresh", post(auth::refresh))
         .route("/logout", post(auth::logout))
         .route("/logout-all", post(auth::logout_all))

@@ -70,18 +70,6 @@ pub fn random_token(bytes: usize) -> String {
         .collect()
 }
 
-/// リカバリーコード (XXXX-XXXX 形式, §4.5)
-pub fn recovery_code() -> String {
-    const CHARSET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    let mut rng = rand::thread_rng();
-    let pick = |rng: &mut rand::rngs::ThreadRng| {
-        (0..4)
-            .map(|_| CHARSET[rng.gen_range(0..CHARSET.len())] as char)
-            .collect::<String>()
-    };
-    format!("{}-{}", pick(&mut rng), pick(&mut rng))
-}
-
 pub fn sha256_hex(value: &str) -> String {
     hex::encode(Sha256::digest(value.as_bytes()))
 }
@@ -115,14 +103,5 @@ mod tests {
         assert_eq!(enc[0], 1);
         assert_eq!(decrypt_secret(&key, &enc).unwrap(), b"totp-secret");
         assert!(decrypt_secret(&[8u8; 32], &enc).is_err());
-    }
-
-    #[test]
-    fn recovery_codes_are_unique_and_formatted() {
-        let a = recovery_code();
-        let b = recovery_code();
-        assert_eq!(a.len(), 9);
-        assert!(a.contains('-'));
-        assert_ne!(a, b);
     }
 }

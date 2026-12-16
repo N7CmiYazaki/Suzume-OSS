@@ -6,7 +6,7 @@ import QRCode from "react-qr-code";
 import { api } from "../api/client";
 import { useStore } from "../store";
 
-type Step = "checking" | "offline" | "disabled" | "setup" | "password" | "totp" | "enroll" | "recovery" | "codes";
+type Step = "checking" | "offline" | "disabled" | "setup" | "password" | "totp" | "enroll";
 
 export function LoginScreen() {
   const store = useStore();
@@ -18,18 +18,14 @@ export function LoginScreen() {
   const [challengeId, setChallengeId] = useState("");
   const [otpauth, setOtpauth] = useState("");
   const [secret, setSecret] = useState("");
-  const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
-  const [pendingAuth, setPendingAuth] = useState<{ access_token: string; refresh_token: string } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [setupKey, setSetupKey] = useState("");
   const [confirmation, setConfirmation] = useState("");
-  const [saved, setSaved] = useState(false);
   const setup = step === "setup";
   const [deadline, setDeadline] = useState(0);
   const [remaining, setRemaining] = useState(0);
-  const challenge = step === "enroll" || step === "totp" || step === "recovery";
+  const challenge = step === "enroll" || step === "totp";
   const expired = challenge && remaining === 0;
   useEffect(() => {
     if (!challenge) return;
@@ -57,7 +53,14 @@ export function LoginScreen() {
 
   const finishApiAuth = async (tokens: { access_token: string; refresh_token: string }) => {
     const me = await api.me(tokens.access_token);
-    if (!me.ok) return fail(me.error.message);
+    if (!me.ok) {
+      setStep("password");
+      setPassword("");
+      setCode("");
+      setOtpauth("");
+      setSecret("");
+      return fail(me.error.message);
+    }
     store.setAuth({
       mode: "api",
       email: me.data.email,
@@ -119,23 +122,6 @@ export function LoginScreen() {
     setBusy(true);
     const result = await api.confirm(challengeId, code);
     if (!result.ok) return fail(result.error.message);
-    setSecret("");
-    setOtpauth("");
-    setCode("");
-    setError("");
-    setPendingAuth({
-      access_token: result.data.access_token,
-      refresh_token: result.data.refresh_token,
-    });
-    setRecoveryCodes(result.data.recovery_codes);
-    setBusy(false);
-    setStep("codes");
-  };
-
-  const submitRecovery = async () => {
-    setBusy(true);
-    const result = await api.recover(challengeId, code);
-    if (!result.ok) return fail(result.error.message);
     await finishApiAuth(result.data);
   };
 
@@ -163,10 +149,10 @@ export function LoginScreen() {
           <a className="check-link" href="https://github.com/N7CmiYazaki/Suzume-OSS#セットアップ">セットアップ手順を見る <FluentIcon name="arrowRight" /></a>
           <Button className="login-submit" onClick={() => setStep("checking")}>接続を再確認</Button>
         </section>}
-        {(setup || step === "enroll" || step === "codes") && <ol className="setup-progress" aria-label="初期設定の進捗">
-          {(["setup", "enroll", "codes"] as const).map((name, index) =>
+        {(setup || step === "enroll") && <ol className="setup-progress" aria-label="初期設定の進捗">
+          {(["setup", "enroll"] as const).map((name, index) =>
             <li key={name} aria-current={step === name ? "step" : undefined}>
-              {index + 1} {["アカウント", "二要素認証", "復旧コード"][index]}
+              {index + 1} {["アカウント", "二要素認証"][index]}
             </li>)}
         </ol>}
         {(step === "password" || setup) && (
@@ -216,7 +202,7 @@ export function LoginScreen() {
         {!expired && step === "totp" && (
           <form onSubmit={(event) => { event.preventDefault(); void submitTotp(); }}>
             <h2><FluentIcon name="smartphone" />二段階認証</h2>
-            <p className="login-hint">認証アプリの6桁コードを入力してください。</p>
+            <p className="login-hint">認証アプリの6桁コードを入力してください。端末を紛失した場合は管理者にご連絡ください。</p>
             <input className="totp-input" inputMode="numeric" autoComplete="one-time-code" autoFocus value={code}
               onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
               placeholder="000000" aria-label="TOTPコード" />
@@ -224,9 +210,6 @@ export function LoginScreen() {
             <Button type="submit" appearance="primary" className="btn primary login-submit" disabled={busy || code.length !== 6}>
               {busy ? "検証中…" : "ログイン"}
             </Button>
-            <button type="button" className="text-btn" onClick={() => { setStep("recovery"); setCode(""); setError(""); }}>
-              <FluentIcon name="keyRound" />リカバリーコードを使用
-            </button>
           </form>
         )}
 
@@ -245,46 +228,10 @@ export function LoginScreen() {
           </form>
         )}
 
-        {!expired && step === "recovery" && (
-          <form onSubmit={(event) => { event.preventDefault(); void submitRecovery(); }}>
-            <h2><FluentIcon name="keyRound" />リカバリーコード</h2>
-            <p className="login-hint">初回登録時に一度だけ表示されたコードを入力します。</p>
-            <input className="totp-input wide" autoFocus value={code}
-              onChange={(event) => setCode(event.target.value.toUpperCase())} placeholder="XXXX-XXXX" />
-            {error && <p className="login-error" role="alert">{error}</p>}
-            <Button type="submit" appearance="primary" className="btn primary login-submit" disabled={busy || code.length < 4}>復旧してログイン</Button>
-            <button type="button" className="text-btn" onClick={() => { setStep("totp"); setCode(""); }}>
-              <FluentIcon name="arrowLeft" />TOTPに戻る
-            </button>
-          </form>
-        )}
-
         {challenge && <Button appearance="subtle" disabled={busy}
           onClick={() => { setStep("password"); setCode(""); setSecret(""); setOtpauth(""); setError(""); }}>
           ログインに戻る
         </Button>}
-        {step === "codes" && (
-          <div>
-            <h2><FluentIcon name="check" />リカバリーコード</h2>
-            <p className="login-hint warning">このコードは一度だけ表示されます。安全な場所へ保存してください。</p>
-            <div className="recovery-grid">{recoveryCodes.map((item) => <code key={item}>{item}</code>)}</div>
-            <Button className="btn secondary login-submit" onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(recoveryCodes.join("\n"));
-                setCopied(true);
-                setError("");
-              } catch { setError("コピーできませんでした。コードを手動で保存してください。"); }
-            }}><FluentIcon name="copy" />{copied ? "コピーしました" : "すべてコピー"}</Button>
-            <label className="saved-codes"><input type="checkbox" checked={saved} onChange={event => setSaved(event.target.checked)} />安全な場所に保存しました</label>
-            {error && <p role="alert" className="login-error">{error}</p>}
-            <Button appearance="primary" className="btn primary login-submit" disabled={!pendingAuth || !saved}
-              onClick={() => { if (pendingAuth) void finishApiAuth(pendingAuth); }}>
-              コンソールへ進む
-            </Button>
-            {error && saved && <Button appearance="subtle" onClick={() => window.location.reload()}>ログインに戻る</Button>}
-          </div>
-        )}
-
         <footer className="login-foot">
           <FluentIcon name="shieldCheck" />
           パスワードと認証アプリによる二要素認証

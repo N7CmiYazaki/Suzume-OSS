@@ -66,15 +66,6 @@ pub struct SessionRecord {
     pub created_at: DateTime<Utc>,
 }
 
-#[derive(Debug, Clone)]
-pub struct RecoveryCodeRecord {
-    pub id: Uuid,
-    pub user_id: Uuid,
-    pub code_hash: String,
-    pub used_at: Option<DateTime<Utc>>,
-    pub created_at: DateTime<Utc>,
-}
-
 /// パスワード認証後の短命チャレンジ (§4.1 / §8.1)
 #[derive(Debug, Clone)]
 pub struct Challenge {
