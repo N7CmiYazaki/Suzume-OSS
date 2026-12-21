@@ -97,6 +97,123 @@ pub struct PasswordChangeResponse {
 }
 
 #[derive(Serialize, ToSchema)]
+pub struct SessionResponse {
+    pub id: String,
+    pub device_name: String,
+    pub created_at: String,
+    pub last_seen_at: String,
+    pub expires_at: String,
+    pub is_current: bool,
+}
+
+#[derive(Debug, Deserialize, Validate, ToSchema)]
+pub struct PasskeyRegistrationStartRequest {
+    #[validate(length(min = 1, max = 100))]
+    pub name: String,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct PasskeyChallengeResponse {
+    pub challenge_id: String,
+    pub public_key: serde_json::Value,
+    pub expires_in: i64,
+}
+
+#[derive(Debug, Deserialize, Validate, ToSchema)]
+pub struct PasskeyRegistrationFinishRequest {
+    pub challenge_id: String,
+    #[validate(length(min = 1, max = 100))]
+    pub name: String,
+    pub credential: serde_json::Value,
+}
+
+#[derive(Debug, Deserialize, Validate, ToSchema)]
+pub struct PasskeyAuthenticationStartRequest {
+    #[validate(email)]
+    pub email: String,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct PasskeyAuthenticationFinishRequest {
+    pub challenge_id: String,
+    pub credential: serde_json::Value,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct PasskeyResponse {
+    pub id: String,
+    pub name: String,
+    pub created_at: String,
+    pub last_used_at: Option<String>,
+}
+
+#[derive(Debug, Deserialize, Validate, ToSchema)]
+pub struct RecoveryRequestInput {
+    #[validate(email)]
+    pub email: String,
+    #[validate(length(min = 10, max = 1000))]
+    pub details: String,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct RecoverySubmittedResponse {
+    pub submitted: bool,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct RecoveryRequestResponse {
+    pub id: String,
+    pub user_id: String,
+    pub email: String,
+    pub status: String,
+    pub details: String,
+    pub identity_method: Option<String>,
+    pub verification_notes: Option<String>,
+    pub expires_at: String,
+    pub verified_at: Option<String>,
+    pub completed_at: Option<String>,
+    pub created_at: String,
+}
+
+#[derive(Debug, Deserialize, Validate, ToSchema)]
+pub struct RecoveryApprovalInput {
+    pub identity_verified: bool,
+    #[validate(length(min = 3, max = 200))]
+    pub identity_method: String,
+    #[validate(length(min = 10, max = 2000))]
+    pub verification_notes: String,
+}
+
+#[derive(Debug, Deserialize, Validate, ToSchema)]
+pub struct RecoveryRejectionInput {
+    #[validate(length(min = 1, max = 2000))]
+    pub reason: String,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct RecoveryApprovalResponse {
+    pub recovery_token: String,
+    pub expires_in: i64,
+}
+
+#[derive(Debug, Deserialize, Validate, ToSchema)]
+pub struct RecoveryCompleteInput {
+    #[validate(length(min = 32, max = 256))]
+    pub recovery_token: String,
+    #[validate(length(min = 12, max = 256))]
+    pub new_password: String,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct NotificationResponse {
+    pub id: String,
+    pub kind: String,
+    pub message: String,
+    pub read_at: Option<String>,
+    pub created_at: String,
+}
+
+#[derive(Serialize, ToSchema)]
 pub struct DisabledResponse {
     pub disabled: bool,
 }

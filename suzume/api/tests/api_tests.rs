@@ -353,6 +353,104 @@ async fn only_totp_can_complete_login_after_enrollment() {
 }
 
 #[tokio::test]
+async fn session_listing_tracks_rotation_and_logout_all_revokes_the_session() {
+    let state = state_with_user("owner@example.com", Role::Viewer, vec![]).await;
+    let (_, challenge) = call(
+        &state,
+        "POST",
+        "/api/v1/auth/login",
+        Some(json!({
+            "email": "owner@example.com",
+            "password": "test-password-123"
+        })),
+        None,
+    )
+    .await;
+    let challenge_id = challenge["data"]["challenge_id"].as_str().unwrap();
+    let (_, enrollment) = call(
+        &state,
+        "POST",
+        "/api/v1/auth/2fa/enroll",
+        Some(json!({"challenge_id": challenge_id})),
+        None,
+    )
+    .await;
+    let secret = enrollment["data"]["secret_base32"].as_str().unwrap();
+    let (_, tokens) = call(
+        &state,
+        "POST",
+        "/api/v1/auth/2fa/confirm",
+        Some(json!({
+            "challenge_id": challenge_id,
+            "code": totp_code(secret, "owner@example.com")
+        })),
+        None,
+    )
+    .await;
+    let access = tokens["data"]["access_token"].as_str().unwrap();
+    let refresh = tokens["data"]["refresh_token"].as_str().unwrap();
+
+    let (status, sessions) = call(&state, "GET", "/api/v1/auth/sessions", None, Some(access)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(sessions["data"].as_array().unwrap().len(), 1);
+    assert_eq!(sessions["data"][0]["is_current"], true);
+    assert_eq!(sessions["data"][0]["device_name"], "不明な端末");
+
+    let (status, rotated) = call(
+        &state,
+        "POST",
+        "/api/v1/auth/refresh",
+        Some(json!({"refresh_token": refresh})),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let rotated_access = rotated["data"]["access_token"].as_str().unwrap();
+    let (status, sessions) = call(
+        &state,
+        "GET",
+        "/api/v1/auth/sessions",
+        None,
+        Some(rotated_access),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(sessions["data"].as_array().unwrap().len(), 1);
+    assert_eq!(sessions["data"][0]["is_current"], true);
+    assert_eq!(
+        call(&state, "GET", "/api/v1/auth/sessions", None, Some(access))
+            .await
+            .0,
+        StatusCode::UNAUTHORIZED
+    );
+
+    assert_eq!(
+        call(
+            &state,
+            "POST",
+            "/api/v1/auth/logout-all",
+            None,
+            Some(rotated_access)
+        )
+        .await
+        .0,
+        StatusCode::OK
+    );
+    assert_eq!(
+        call(
+            &state,
+            "GET",
+            "/api/v1/auth/sessions",
+            None,
+            Some(rotated_access)
+        )
+        .await
+        .0,
+        StatusCode::UNAUTHORIZED
+    );
+}
+
+#[tokio::test]
 async fn permissions_apply_to_existing_sessions_and_are_cleared_on_demotion() {
     let state = state_with_user(
         "owner@example.com",
@@ -420,6 +518,117 @@ async fn permissions_apply_to_existing_sessions_and_are_cleared_on_demotion() {
     assert_eq!(member["data"]["permissions"], json!([]));
     let (status, _) = call(&state, "GET", create_url, None, Some(&member_token)).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
+async fn administrator_verified_recovery_revokes_authenticators_and_notifies_user() {
+    let state = state_with_user(
+        "owner@example.com",
+        Role::Administrator,
+        vec![Permission::ManageUsers],
+    )
+    .await;
+    let member_id = suzume_api::repo::seed_dev_user(
+        state.repo.as_ref(),
+        "member@example.com",
+        "test-password-123",
+        Role::Viewer,
+        vec![],
+    )
+    .await
+    .unwrap();
+    let owner_token = full_enroll(&state, "owner@example.com").await;
+    let member_token = full_enroll(&state, "member@example.com").await;
+
+    let (status, submitted) = call(
+        &state,
+        "POST",
+        "/api/v1/auth/recovery/requests",
+        Some(json!({
+            "email": "member@example.com",
+            "details": "認証アプリとパスキーを利用できなくなりました。"
+        })),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::ACCEPTED);
+    assert_eq!(submitted["data"]["submitted"], true);
+
+    let (status, requests) = call(
+        &state,
+        "GET",
+        "/api/v1/auth/recovery/requests",
+        None,
+        Some(&owner_token),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let request_id = requests["data"][0]["id"].as_str().unwrap();
+
+    let (status, approved) = call(
+        &state,
+        "POST",
+        &format!("/api/v1/auth/recovery/requests/{request_id}/approve"),
+        Some(json!({
+            "identity_verified": true,
+            "identity_method": "管理画面に登録済みの電話番号へ折返し確認",
+            "verification_notes": "本人が申請内容と登録情報を一致させて回答しました。"
+        })),
+        Some(&owner_token),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let recovery_token = approved["data"]["recovery_token"].as_str().unwrap();
+
+    let (status, _) = call(
+        &state,
+        "POST",
+        "/api/v1/auth/recovery/complete",
+        Some(json!({
+            "recovery_token": recovery_token,
+            "new_password": "new-password-123"
+        })),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        call(&state, "GET", "/api/v1/auth/me", None, Some(&member_token))
+            .await
+            .0,
+        StatusCode::UNAUTHORIZED
+    );
+
+    let member = state
+        .repo
+        .find_user_by_id(member_id)
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(!member.totp_enabled);
+    let (status, _) = call(
+        &state,
+        "POST",
+        "/api/v1/auth/login",
+        Some(json!({
+            "email": "member@example.com",
+            "password": "new-password-123"
+        })),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+
+    let notifications = state.repo.list_notifications(member_id, 50).await.unwrap();
+    assert!(notifications
+        .iter()
+        .any(|notification| notification.kind == "recovery_requested"));
+    assert!(notifications
+        .iter()
+        .any(|notification| notification.kind == "recovery_approved"));
+    assert!(notifications
+        .iter()
+        .any(|notification| notification.kind == "credentials_recovered"));
 }
 
 #[tokio::test]

@@ -287,6 +287,18 @@ input::placeholder, textarea::placeholder { color: var(--pc-text-tertiary); }
 .account-summary > div { display: grid; min-width: 0; line-height: 1.45; }
 .account-summary strong { overflow: hidden; font-size: 12px; font-weight: 600; text-overflow: ellipsis; }
 .account-summary em { color: var(--pc-text-tertiary); font-size: 12px; font-style: normal; }
+.device-section { margin-top: 20px; }
+.device-section .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.device-section .section-heading h3 { font-size: 13px; font-weight: 600; }
+.device-section .section-heading span { color: var(--pc-text-tertiary); font-size: 12px; }
+.device-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.device-list li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 9px; padding: 10px; border: 1px solid var(--pc-hairline); border-radius: var(--pc-r-sm); }
+.device-list li > div { display: grid; min-width: 0; gap: 2px; }
+.device-list strong { overflow: hidden; font-size: 12px; font-weight: 600; text-overflow: ellipsis; }
+.device-list span { color: var(--pc-text-tertiary); font-size: 11px; }
+.device-list em { color: var(--pc-accent-text); font-size: 11px; font-style: normal; font-weight: 600; }
+.logout-confirm { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 12px; padding: 12px; border-radius: var(--pc-r-sm); background: var(--pc-surface-3); }
+.logout-confirm p { flex-basis: 100%; margin: 0 0 2px; color: var(--pc-text-secondary); font-size: 12px; line-height: 1.6; }
 
 .screen { width: 100%; max-width: var(--pc-page-max); margin: 0 auto; padding: 24px; }
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
@@ -404,8 +416,33 @@ input::placeholder, textarea::placeholder { color: var(--pc-text-tertiary); }
 .account-details dd { margin: 4px 0 0; overflow-wrap: anywhere; }
 .header-notifications { margin: 0; padding: 0; list-style: none; }
 .header-notifications li + li { margin-top: 8px; }
+.security-notifications { display: grid; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
+.security-notifications li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: start; gap: 8px; padding: 10px; border: 1px solid var(--pc-hairline); border-radius: var(--pc-r-sm); background: var(--pc-surface-1); }
+.security-notifications li.is-read { opacity: .65; }
+.security-notifications li > div { display: grid; gap: 3px; }
+.security-notifications strong { font-size: 12px; font-weight: 500; overflow-wrap: anywhere; }
+.security-notifications span { color: var(--pc-text-tertiary); font-size: 11px; }
+.passkey-register { display: flex; align-items: flex-end; gap: 8px; margin-top: 12px; }
+.passkey-register .field { flex: 1; margin: 0; }
+.recovery-collection { margin-bottom: 16px; }
+.recovery-collection > .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--pc-hairline); }
+.recovery-collection > .section-heading h2 { font-size: 14px; }
+.recovery-collection > .section-heading span { color: var(--pc-text-tertiary); font-size: 12px; }
+.recovery-request-list article { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 14px 16px; }
+.recovery-request-list article + article { border-top: 1px solid var(--pc-hairline); }
+.recovery-request-list article > div { min-width: 0; }
+.recovery-request-list p { margin: 4px 0; color: var(--pc-text-secondary); overflow-wrap: anywhere; }
+.recovery-request-list span { color: var(--pc-text-tertiary); font-size: 11px; }
 .search-results h3 { font-size: var(--pc-type-label); }
 .search-results section { margin-top: 16px; }
 .search-results ul { padding: 0; margin: 4px 0 0; list-style: none; }
 .search-results button { display: block; width: 100%; padding: 8px; border-radius: 4px; text-align: start; overflow-wrap: anywhere; }
 .search-results button:hover { background: var(--pc-nav-hover); }
+
+@media (width < 768px) {
+  .recovery-request-list article { grid-template-columns: minmax(0, 1fr) auto; }
+  .recovery-request-list article > div { grid-column: 1 / -1; }
+  .passkey-register { align-items: stretch; flex-direction: column; }
+  .security-notifications li { grid-template-columns: 18px minmax(0, 1fr); }
+  .security-notifications li .text-btn { grid-column: 2; justify-self: start; }
+}

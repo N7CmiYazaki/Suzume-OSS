@@ -52,8 +52,7 @@ impl Settings {
             jwt_signing_key,
             totp_encryption_key,
             jwt_issuer: std::env::var("JWT_ISSUER").unwrap_or_else(|_| "suzume-api".into()),
-            jwt_audience: std::env::var("JWT_AUDIENCE")
-                .unwrap_or_else(|_| "suzume-console".into()),
+            jwt_audience: std::env::var("JWT_AUDIENCE").unwrap_or_else(|_| "suzume-console".into()),
             jwt_access_ttl: std::env::var("JWT_ACCESS_TTL")
                 .unwrap_or_else(|_| "600".into())
                 .parse()?,
@@ -68,5 +67,13 @@ impl Settings {
 
     pub fn is_production(&self) -> bool {
         self.app_env == "production"
+    }
+
+    pub fn webauthn_config(&self) -> (String, String) {
+        (
+            std::env::var("WEBAUTHN_RP_ID").unwrap_or_else(|_| "localhost".to_owned()),
+            std::env::var("WEBAUTHN_RP_ORIGIN")
+                .unwrap_or_else(|_| "http://localhost:5173".to_owned()),
+        )
     }
 }

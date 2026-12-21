@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import type { AuthState, Flash, User } from "./types";
-import { api } from "./api/client";
+import { api, configureClientSession, refreshClientTokens } from "./api/client";
 import { initialActivity, type ActivityEntry, type ActivityType } from "./activity";
 import { uid } from "./util";
 
@@ -35,9 +35,11 @@ function loadAuth(): ConsoleSession | null {
     const value = sessionStorage.getItem(SESSION_KEY);
     if (!value) return null;
     const session = JSON.parse(value) as ConsoleSession;
-    if (session.mode !== "api" || !session.accessToken || !session.refreshToken) return null;
+    if (session.mode !== "api" || !session.refreshToken) return null;
     return {
       ...session,
+      accessToken: "",
+      accessTokenExpiresAt: 0,
       sessionId: session.sessionId ?? uid("session"),
       activity: session.activity ?? initialActivity(session, false),
     };
@@ -68,6 +70,7 @@ interface Store {
   canManageUsers: boolean;
   flashes: Flash[];
   notifications: Flash[];
+  authNotice: string;
   flash: (kind: Flash["kind"], text: string) => void;
   dismissFlash: (id: string) => void;
 }
@@ -85,25 +88,91 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<"light" | "dark">(() => loadPersisted("theme", "light"));
   const [navDocked, setNavDocked] = useState(() => loadPersisted("navDocked", true));
   const [flashes, setFlashes] = useState<(Flash & { sessionId?: string })[]>([]);
+  const [authNotice, setAuthNotice] = useState("");
+
+  const expireSession = useCallback((message: string) => {
+    configureClientSession(null, null);
+    setUsers([]);
+    setAuthNotice(message);
+    setSession(null);
+  }, []);
 
   useEffect(() => {
     if (auth?.mode !== "api" || !checking) return;
     let cancelled = false;
-    void api.me(auth.accessToken).then((result) => {
+    void (async () => {
+      const refreshed = await api.refresh(auth.refreshToken);
       if (cancelled) return;
-      if (result.ok) {
-        const { email, role, permissions } = result.data;
-        setSession({ ...auth, email, role, permissions });
-      } else setSession(null);
+      if (!refreshed.ok) {
+        expireSession("前回のセッションを更新できませんでした。もう一度ログインしてください。");
+        setChecking(false);
+        return;
+      }
+      const me = await api.me(refreshed.data.access_token);
+      if (cancelled) return;
+      if (!me.ok) {
+        expireSession("認証情報を確認できませんでした。もう一度ログインしてください。");
+        setChecking(false);
+        return;
+      }
+      const { email, role, permissions } = me.data;
+      setSession({
+        ...auth,
+        email,
+        role,
+        permissions,
+        accessToken: refreshed.data.access_token,
+        refreshToken: refreshed.data.refresh_token,
+        accessTokenExpiresAt: Date.now() + refreshed.data.expires_in * 1000,
+      });
       setChecking(false);
-    });
+    })();
     return () => { cancelled = true; };
-  }, [auth, checking]);
+  }, [auth, checking, expireSession]);
   useEffect(() => {
     if (publicDemo) return;
-    if (auth) sessionStorage.setItem(SESSION_KEY, JSON.stringify(auth));
+    if (auth?.mode === "api") {
+      const { accessToken: _accessToken, accessTokenExpiresAt: _expiresAt, ...stored } = auth;
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(stored));
+    } else if (auth) sessionStorage.setItem(SESSION_KEY, JSON.stringify(auth));
     else sessionStorage.removeItem(SESSION_KEY);
   }, [auth]);
+  useEffect(() => {
+    if (auth?.mode !== "api" || !auth.accessToken) {
+      configureClientSession(null, null);
+      return;
+    }
+    configureClientSession({
+      accessToken: auth.accessToken,
+      refreshToken: auth.refreshToken,
+      expiresAt: auth.accessTokenExpiresAt,
+    }, {
+      refreshed: (tokens) => {
+        setSession((current) => current?.mode === "api" ? {
+          ...current,
+          accessToken: tokens.access_token,
+          refreshToken: tokens.refresh_token,
+          accessTokenExpiresAt: Date.now() + tokens.expires_in * 1000,
+        } : current);
+      },
+      expired: expireSession,
+    });
+  }, [auth?.mode, auth?.accessToken, auth?.refreshToken, auth?.accessTokenExpiresAt, expireSession]);
+  useEffect(() => {
+    if (auth?.mode !== "api" || !auth.accessToken) return;
+    let timer = 0;
+    const schedule = () => {
+      const delay = Math.max(0, auth.accessTokenExpiresAt - Date.now() - 60_000);
+      timer = window.setTimeout(async () => {
+        const result = await refreshClientTokens();
+        if (!result.ok && result.error.code === "NETWORK_ERROR") {
+          timer = window.setTimeout(schedule, 30_000);
+        }
+      }, Math.min(delay, 2_147_000_000));
+    };
+    schedule();
+    return () => window.clearTimeout(timer);
+  }, [auth?.mode, auth?.accessToken, auth?.accessTokenExpiresAt]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem(STORAGE_PREFIX + "theme", JSON.stringify(theme));
@@ -143,6 +212,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const setAuth = useCallback<Store["setAuth"]>((update) => {
     setUsers([]);
+    setAuthNotice("");
     setSession((current) => {
       const next = typeof update === "function" ? update(current) : update;
       if (!next) return null;
@@ -175,6 +245,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     canManageUsers: auth?.role === "administrator" && auth.permissions.includes("manage_users"),
     flashes: flashes.filter((item) => item.sessionId === auth?.sessionId),
     notifications: auth?.notifications ?? [],
+    authNotice,
     flash,
     dismissFlash: (id) => setFlashes((items) => items.filter((item) => item.id !== id)),
   }), [auth, flashes, navDocked, route, routeQuery, recordActivity, setAuth, theme, users]);

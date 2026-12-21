@@ -5,8 +5,9 @@ import { FluentIcon } from "../components/FluentIcon";
 import QRCode from "react-qr-code";
 import { api } from "../api/client";
 import { useStore } from "../store";
+import { authenticatePasskey } from "../api/webauthn";
 
-type Step = "checking" | "offline" | "disabled" | "setup" | "password" | "totp" | "enroll";
+type Step = "checking" | "offline" | "disabled" | "setup" | "password" | "totp" | "enroll" | "recovery-request" | "recovery-complete";
 
 export function LoginScreen() {
   const store = useStore();
@@ -22,6 +23,9 @@ export function LoginScreen() {
   const [busy, setBusy] = useState(false);
   const [setupKey, setSetupKey] = useState("");
   const [confirmation, setConfirmation] = useState("");
+  const [recoveryDetails, setRecoveryDetails] = useState("");
+  const [recoveryToken, setRecoveryToken] = useState("");
+  const [recoverySubmitted, setRecoverySubmitted] = useState(false);
   const setup = step === "setup";
   const [deadline, setDeadline] = useState(0);
   const [remaining, setRemaining] = useState(0);
@@ -51,7 +55,11 @@ export function LoginScreen() {
     setBusy(false);
   };
 
-  const finishApiAuth = async (tokens: { access_token: string; refresh_token: string }) => {
+  const finishApiAuth = async (tokens: {
+    access_token: string;
+    refresh_token: string;
+    expires_in: number;
+  }) => {
     const me = await api.me(tokens.access_token);
     if (!me.ok) {
       setStep("password");
@@ -68,6 +76,7 @@ export function LoginScreen() {
       permissions: me.data.permissions,
       accessToken: tokens.access_token,
       refreshToken: tokens.refresh_token,
+      accessTokenExpiresAt: Date.now() + tokens.expires_in * 1000,
     });
   };
 
@@ -125,6 +134,50 @@ export function LoginScreen() {
     await finishApiAuth(result.data);
   };
 
+  const submitPasskey = async () => {
+    if (!email.trim()) return fail("パスキーを使用するメールアドレスを入力してください。");
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const start = await api.startPasskeyAuthentication(email.trim());
+      if (!start.ok) return fail(start.error.message);
+      const credential = await authenticatePasskey(start.data.public_key);
+      const finish = await api.finishPasskeyAuthentication(start.data.challenge_id, credential);
+      if (!finish.ok) return fail(finish.error.message);
+      await finishApiAuth(finish.data);
+    } catch (reason) {
+      fail(reason instanceof DOMException && reason.name === "NotAllowedError"
+        ? "パスキー認証がキャンセルされました。"
+        : reason instanceof Error ? reason.message : "パスキー認証を開始できませんでした。");
+    }
+  };
+
+  const submitRecoveryRequest = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    const result = await api.requestRecovery(email.trim(), recoveryDetails.trim());
+    if (!result.ok) return fail(result.error.message);
+    setBusy(false);
+    setRecoverySubmitted(true);
+  };
+
+  const submitRecovery = async () => {
+    if (busy) return;
+    if (password !== confirmation) return fail("新しいパスワードが一致しません。");
+    setBusy(true);
+    setError("");
+    const result = await api.completeRecovery(recoveryToken.trim(), password);
+    if (!result.ok) return fail(result.error.message);
+    setBusy(false);
+    setRecoveryToken("");
+    setPassword("");
+    setConfirmation("");
+    setStep("password");
+    fail("認証情報を更新しました。新しいパスワードでログインしてください。");
+  };
+
   return (
     <div className="login-screen">
       <div className="login-card">
@@ -158,6 +211,7 @@ export function LoginScreen() {
         {(step === "password" || setup) && (
           <form onSubmit={(event) => { event.preventDefault(); void submitPassword(); }}>
             <h2><FluentIcon name="lock" />{setup ? "最初の管理者を作成" : "ログイン"}</h2>
+            {store.authNotice && <p className="login-hint warning" role="alert">{store.authNotice}</p>}
             {setup && <>
               <p className="login-hint">ユーザー管理権限を持つ Administrator を作成します。</p>
               <label className="field">
@@ -193,8 +247,59 @@ export function LoginScreen() {
             <Button type="submit" appearance="primary" className="btn primary login-submit" disabled={busy}>
               {busy ? "処理中…" : setup ? "管理者を作成して次へ" : "ログイン"}
             </Button>
+            {!setup && <>
+              <Button type="button" className="login-submit" disabled={busy} onClick={() => void submitPasskey()}>
+                <FluentIcon name="keyRound" />パスキーでログイン
+              </Button>
+              <div className="login-recovery-links">
+                <button type="button" className="text-btn" onClick={() => { setStep("recovery-request"); setError(""); setRecoverySubmitted(false); }}>
+                  アカウントを復旧する
+                </button>
+                <button type="button" className="text-btn" onClick={() => { setStep("recovery-complete"); setError(""); }}>
+                  復旧トークンを受領済み
+                </button>
+              </div>
+            </>}
           </form>
         )}
+
+        {step === "recovery-request" && <form onSubmit={(event) => { event.preventDefault(); void submitRecoveryRequest(); }}>
+          <h2><FluentIcon name="shieldCheck" />アカウント復旧を申請</h2>
+          <p className="login-hint">申請後、管理者が登録情報に基づいて本人確認を行います。連絡可能な方法も記載してください。</p>
+          <label className="field">
+            <span className="field-name">メールアドレス</span>
+            <Input type="email" required minLength={3} value={email} onChange={(event) => setEmail(event.target.value)} autoFocus />
+          </label>
+          <label className="field">
+            <span className="field-name">復旧が必要な理由と連絡先</span>
+            <textarea required minLength={10} maxLength={1000} rows={4} value={recoveryDetails}
+              onChange={(event) => setRecoveryDetails(event.target.value)} />
+          </label>
+          {recoverySubmitted && <p className="login-hint" role="status">申請を受け付けました。管理者から本人確認の連絡があります。</p>}
+          {error && <p className="login-error" role="alert">{error}</p>}
+          <Button type="submit" appearance="primary" className="btn primary login-submit" disabled={busy || recoverySubmitted}>
+            {busy ? "送信中…" : "復旧を申請"}
+          </Button>
+        </form>}
+
+        {step === "recovery-complete" && <form onSubmit={(event) => { event.preventDefault(); void submitRecovery(); }}>
+          <h2><FluentIcon name="keyRound" />新しい認証情報を設定</h2>
+          <p className="login-hint">管理者から受領した15分有効の復旧トークンと、新しいパスワードを入力してください。</p>
+          <label className="field">
+            <span className="field-name">復旧トークン</span>
+            <Input type="password" required minLength={32} value={recoveryToken} onChange={(event) => setRecoveryToken(event.target.value)} autoFocus />
+          </label>
+          <label className="field">
+            <span className="field-name">新しいパスワード</span>
+            <Input type="password" required minLength={12} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" />
+          </label>
+          <label className="field">
+            <span className="field-name">新しいパスワードの確認</span>
+            <Input type="password" required minLength={12} value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="new-password" />
+          </label>
+          {error && <p className="login-error" role="alert">{error}</p>}
+          <Button type="submit" appearance="primary" className="btn primary login-submit" disabled={busy}>認証情報を更新</Button>
+        </form>}
 
         {challenge && (expired
           ? <p role="alert" className="login-error">認証の有効期限が切れました。ログインからやり直してください。</p>
@@ -228,13 +333,13 @@ export function LoginScreen() {
           </form>
         )}
 
-        {challenge && <Button appearance="subtle" disabled={busy}
+        {(challenge || step === "recovery-request" || step === "recovery-complete") && <Button appearance="subtle" disabled={busy}
           onClick={() => { setStep("password"); setCode(""); setSecret(""); setOtpauth(""); setError(""); }}>
           ログインに戻る
         </Button>}
         <footer className="login-foot">
           <FluentIcon name="shieldCheck" />
-          パスワードと認証アプリによる二要素認証
+          パスワード、パスキー、認証アプリによる多要素認証
         </footer>
       </div>
     </div>

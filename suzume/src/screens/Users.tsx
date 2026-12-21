@@ -6,6 +6,7 @@ import { InviteUserButton } from "../components/InviteUserButton";
 import { Avatar, InfoBar, Modal, StatusBadge } from "../components/ui";
 import { useStore } from "../store";
 import { PERMISSION_LABEL, ROLE_LABEL, ROLES, type Permission, type Role, type User } from "../types";
+import type { RecoveryRequestResponse } from "../generated/api-types";
 
 const permissions = Object.keys(PERMISSION_LABEL) as Permission[];
 
@@ -32,6 +33,13 @@ export function UsersScreen() {
   const demo = store.auth?.mode === "demo";
   const accounts = demo || loadedToken === token ? store.users : [];
   const detailUser = accounts.find((user) => user.id === detailId);
+  const [recoveryRequests, setRecoveryRequests] = useState<RecoveryRequestResponse[]>([]);
+  const [reviewRequest, setReviewRequest] = useState<RecoveryRequestResponse | null>(null);
+  const [identityMethod, setIdentityMethod] = useState("");
+  const [verificationNotes, setVerificationNotes] = useState("");
+  const [rejectionReason, setRejectionReason] = useState("");
+  const [issuedToken, setIssuedToken] = useState("");
+  const [reviewBusy, setReviewBusy] = useState(false);
 
   useEffect(() => {
     if (!token || !store.canAdmin) return;
@@ -47,6 +55,16 @@ export function UsersScreen() {
     });
     return () => { cancelled = true; };
   }, [store.canAdmin, token]);
+  useEffect(() => {
+    if (!token || !store.canManageUsers) return;
+    let cancelled = false;
+    void api.recoveryRequests(token).then((result) => {
+      if (cancelled) return;
+      if (result.ok) setRecoveryRequests(result.data);
+      else store.flash("error", result.error.message);
+    });
+    return () => { cancelled = true; };
+  }, [store.canManageUsers, token]);
 
   const patchUser = (id: string, patch: Partial<User>) => {
     store.setUsers((users) => users.map((user) => user.id === id ? { ...user, ...patch } : user));
@@ -100,6 +118,35 @@ export function UsersScreen() {
     setDisableUser(null);
   };
 
+  const approveRecovery = async () => {
+    if (!reviewRequest || reviewBusy) return;
+    setReviewBusy(true);
+    setSaveError("");
+    const result = await api.approveRecovery(
+      reviewRequest.id,
+      identityMethod.trim(),
+      verificationNotes.trim(),
+      token,
+    );
+    setReviewBusy(false);
+    if (!result.ok) return setSaveError(result.error.message);
+    setIssuedToken(result.data.recovery_token);
+    setRecoveryRequests((items) => items.map((item) =>
+      item.id === reviewRequest.id ? { ...item, status: "approved" } : item));
+  };
+
+  const rejectRecovery = async () => {
+    if (!reviewRequest || reviewBusy) return;
+    setReviewBusy(true);
+    setSaveError("");
+    const result = await api.rejectRecovery(reviewRequest.id, rejectionReason.trim(), token);
+    setReviewBusy(false);
+    if (!result.ok) return setSaveError(result.error.message);
+    setRecoveryRequests((items) => items.map((item) =>
+      item.id === reviewRequest.id ? { ...item, status: "rejected" } : item));
+    setReviewRequest(null);
+  };
+
   if (!store.canAdmin) {
     return (
       <div className="screen">
@@ -131,6 +178,32 @@ export function UsersScreen() {
       {saveError && <InfoBar tone="error" title="変更を保存できませんでした">
         {saveError} 設定を確認し、もう一度操作してください。
       </InfoBar>}
+      {store.canManageUsers && recoveryRequests.length > 0 && <div className="collection recovery-collection">
+        <div className="section-heading"><h2>アカウント復旧申請</h2><span>{recoveryRequests.filter((request) => request.status === "pending_verification").length} 件確認待ち</span></div>
+        <div className="recovery-request-list">
+          {recoveryRequests.map((request) => <article key={request.id}>
+            <div>
+              <strong>{request.email}</strong>
+              <p>{request.details}</p>
+              <span>申請 {new Date(request.created_at).toLocaleString("ja-JP")}・有効期限 {new Date(request.expires_at).toLocaleString("ja-JP")}</span>
+            </div>
+            <StatusBadge tone={request.status === "pending_verification" ? "warning" : request.status === "completed" ? "success" : "neutral"}>
+              {request.status === "pending_verification" ? "本人確認待ち"
+                : request.status === "approved" ? "承認済み"
+                  : request.status === "completed" ? "完了"
+                    : "却下"}
+            </StatusBadge>
+            {request.status === "pending_verification" && <Button onClick={() => {
+              setReviewRequest(request);
+              setIdentityMethod("");
+              setVerificationNotes("");
+              setRejectionReason("");
+              setIssuedToken("");
+              setSaveError("");
+            }}>本人確認を行う</Button>}
+          </article>)}
+        </div>
+      </div>}
       <div className="collection">
         <div className="collection-toolbar">
           <label className="collection-search">
@@ -219,6 +292,42 @@ export function UsersScreen() {
           <p>{disableUser.email} を無効化します。{demo ? "再読み込みで初期状態に戻ります。" : "ログインできなくなり、既存セッションも失効します。"}</p>
         </Modal>
       )}
+      {reviewRequest && <Modal title="本人確認とアカウント復旧" variant="drawer" onClose={() => setReviewRequest(null)}
+        footer={issuedToken
+          ? <Button appearance="primary" onClick={() => setReviewRequest(null)}>完了</Button>
+          : <>
+            <Button className="btn danger" disabled={reviewBusy || rejectionReason.trim().length < 1} onClick={() => void rejectRecovery()}>申請を却下</Button>
+            <Button appearance="primary" disabled={reviewBusy || identityMethod.trim().length < 3 || verificationNotes.trim().length < 10}
+              onClick={() => void approveRecovery()}>本人確認して承認</Button>
+          </>}>
+        <div className="account-summary"><Avatar email={reviewRequest.email} size={32} /><strong>{reviewRequest.email}</strong></div>
+        <p>{reviewRequest.details}</p>
+        {saveError && <InfoBar tone="error" title="復旧操作を保存できませんでした">{saveError}</InfoBar>}
+        {issuedToken ? <>
+          <InfoBar tone="success" title="本人確認を完了しました">このトークンを本人に安全な連絡経路で渡してください。15分後に失効し、再表示できません。</InfoBar>
+          <label className="field">
+            <span className="field-name">一度限りの復旧トークン</span>
+            <textarea readOnly rows={3} value={issuedToken} onFocus={(event) => event.currentTarget.select()} />
+          </label>
+        </> : <>
+          <label className="field">
+            <span className="field-name">本人確認方法</span>
+            <input required minLength={3} maxLength={200} value={identityMethod}
+              onChange={(event) => setIdentityMethod(event.target.value)}
+              placeholder="登録済み電話番号への折返し確認など" />
+          </label>
+          <label className="field">
+            <span className="field-name">確認内容・判断根拠</span>
+            <textarea required minLength={10} maxLength={2000} rows={4} value={verificationNotes}
+              onChange={(event) => setVerificationNotes(event.target.value)} />
+          </label>
+          <label className="field">
+            <span className="field-name">却下する場合の理由</span>
+            <textarea minLength={1} maxLength={2000} rows={3} value={rejectionReason}
+              onChange={(event) => setRejectionReason(event.target.value)} />
+          </label>
+        </>}
+      </Modal>}
     </div>
   );
 }

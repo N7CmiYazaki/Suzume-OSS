@@ -7,12 +7,13 @@ use validator::Validate;
 use crate::{
     errors::{current_request_id, ApiError},
     jwt_auth::{require_admin, require_auth, require_permission},
-    models::{Challenge, Permission, Role, SessionRecord, UserRecord},
+    models::{Challenge, Permission, Role, SecurityNotification, SessionRecord, UserRecord},
     repo::challenge_expiry,
     schemas::{
         ChallengeResponse, DisabledResponse, EnrollConfirmRequest, EnrollRequest, EnrollResponse,
         Envelope, LoginRequest, LogoutRequest, MeResponse, PasswordChangeRequest,
-        PasswordChangeResponse, RefreshRequest, RevokedResponse, TokenResponse, TotpVerifyRequest,
+        PasswordChangeResponse, RefreshRequest, RevokedResponse, SessionResponse, TokenResponse,
+        TotpVerifyRequest,
     },
     security, tokens, totp, AppState,
 };
@@ -29,15 +30,63 @@ async fn login_rate_ok(state: &AppState, email: &str, ip: &str) -> bool {
         && state.limiter.check(&format!("login:ip:{ip}"), 20, 60).await
 }
 
-async fn issue_tokens(state: &AppState, user: &UserRecord) -> Result<TokenResponse, ApiError> {
+fn device_name(headers: &HeaderMap) -> String {
+    let user_agent = headers
+        .get("user-agent")
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or_default();
+    let os = if user_agent.contains("iPhone") {
+        "iPhone"
+    } else if user_agent.contains("iPad") {
+        "iPad"
+    } else if user_agent.contains("Android") {
+        "Android"
+    } else if user_agent.contains("Windows") {
+        "Windows"
+    } else if user_agent.contains("Macintosh") {
+        "macOS"
+    } else if user_agent.contains("Linux") {
+        "Linux"
+    } else {
+        "不明なOS"
+    };
+    let browser = if user_agent.contains("Edg/") {
+        "Edge"
+    } else if user_agent.contains("OPR/") {
+        "Opera"
+    } else if user_agent.contains("Firefox/") {
+        "Firefox"
+    } else if user_agent.contains("Chrome/") {
+        "Chrome"
+    } else if user_agent.contains("Safari/") {
+        "Safari"
+    } else if user_agent.is_empty() {
+        return "不明な端末".to_owned();
+    } else {
+        "ブラウザー"
+    };
+    format!("{os} の {browser}")
+}
+
+pub(crate) async fn issue_tokens(
+    state: &AppState,
+    user: &UserRecord,
+    headers: &HeaderMap,
+    previous: Option<&SessionRecord>,
+) -> Result<TokenResponse, ApiError> {
+    let now = Utc::now();
     let refresh_token = security::random_token(48);
     let session = SessionRecord {
         id: Uuid::new_v4(),
         user_id: user.id,
         refresh_token_hash: security::sha256_hex(&refresh_token),
-        expires_at: Utc::now() + Duration::seconds(state.settings.jwt_refresh_ttl),
+        device_name: previous
+            .map(|session| session.device_name.clone())
+            .unwrap_or_else(|| device_name(headers)),
+        last_seen_at: now,
+        expires_at: now + Duration::seconds(state.settings.jwt_refresh_ttl),
         revoked_at: None,
-        created_at: Utc::now(),
+        created_at: previous.map(|session| session.created_at).unwrap_or(now),
     };
     state.repo.create_session(&session).await?;
     let access_token = tokens::issue_access_token(&state.settings, user, session.id)?;
@@ -76,7 +125,7 @@ async fn load_challenge(state: &AppState, id: &str) -> Result<Challenge, ApiErro
     Ok(challenge)
 }
 
-async fn audit(state: &AppState, user_id: Option<Uuid>, action: &str, result: &str) {
+pub(crate) async fn audit(state: &AppState, user_id: Option<Uuid>, action: &str, result: &str) {
     let _ = state
         .repo
         .append_audit(user_id, action, result, &current_request_id())
@@ -152,6 +201,7 @@ pub async fn login(
 )]
 pub async fn verify_2fa(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(input): Json<TotpVerifyRequest>,
 ) -> Result<Json<Envelope<TokenResponse>>, ApiError> {
     input
@@ -191,7 +241,7 @@ pub async fn verify_2fa(
         ));
     }
     state.repo.delete_challenge(challenge.id).await?;
-    let tokens = issue_tokens(&state, &user).await?;
+    let tokens = issue_tokens(&state, &user, &headers, None).await?;
     audit(&state, Some(user.id), "2fa_verify", "success").await;
     Ok(Json(Envelope::ok(tokens)))
 }
@@ -252,6 +302,7 @@ pub async fn enroll_2fa(
 )]
 pub async fn confirm_2fa(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(input): Json<EnrollConfirmRequest>,
 ) -> Result<Json<Envelope<TokenResponse>>, ApiError> {
     input.validate().map_err(|_| {
@@ -295,11 +346,22 @@ pub async fn confirm_2fa(
         .repo
         .set_totp(user.id, true, Some(enc.clone()))
         .await?;
+    state
+        .repo
+        .create_notification(&SecurityNotification {
+            id: Uuid::new_v4(),
+            user_id: user.id,
+            kind: "totp_enabled".to_owned(),
+            message: "認証アプリによる二要素認証が有効になりました。".to_owned(),
+            read_at: None,
+            created_at: Utc::now(),
+        })
+        .await?;
 
     state.repo.delete_challenge(challenge.id).await?;
     let mut updated = user.clone();
     updated.totp_enabled = true;
-    let tokens = issue_tokens(&state, &updated).await?;
+    let tokens = issue_tokens(&state, &updated, &headers, None).await?;
     audit(&state, Some(user.id), "2fa_confirm", "success").await;
     Ok(Json(Envelope::ok(tokens)))
 }
@@ -316,6 +378,7 @@ pub async fn confirm_2fa(
 )]
 pub async fn refresh(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(input): Json<RefreshRequest>,
 ) -> Result<Json<Envelope<TokenResponse>>, ApiError> {
     input
@@ -372,7 +435,7 @@ pub async fn refresh(
         })?;
 
     state.repo.revoke_session(session.id).await?;
-    let tokens = issue_tokens(&state, &user).await?;
+    let tokens = issue_tokens(&state, &user, &headers, Some(&session)).await?;
     audit(&state, Some(user.id), "refresh", "success").await;
     Ok(Json(Envelope::ok(tokens)))
 }
@@ -420,6 +483,38 @@ pub async fn logout_all(
     state.repo.revoke_all_sessions(user.id).await?;
     audit(&state, Some(user.id), "logout_all", "success").await;
     Ok(Json(Envelope::ok(RevokedResponse { revoked: true })))
+}
+
+/* ---------- GET /auth/sessions (JWT必須) ---------- */
+#[utoipa::path(
+    get, path = "/api/v1/auth/sessions",
+    responses(
+        (status = 200, description = "Active login sessions", body = Envelope<Vec<SessionResponse>>),
+        (status = 401, description = "Authentication required", body = crate::errors::ErrorEnvelope)
+    ),
+    security(("bearer" = [])),
+    tag = "auth"
+)]
+pub async fn list_sessions(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<Envelope<Vec<SessionResponse>>>, ApiError> {
+    let auth = require_auth(&state, &headers).await?;
+    let sessions = state
+        .repo
+        .list_active_sessions(auth.id)
+        .await?
+        .into_iter()
+        .map(|session| SessionResponse {
+            id: session.id.to_string(),
+            device_name: session.device_name,
+            created_at: session.created_at.to_rfc3339(),
+            last_seen_at: session.last_seen_at.to_rfc3339(),
+            expires_at: session.expires_at.to_rfc3339(),
+            is_current: session.id == auth.session_id,
+        })
+        .collect();
+    Ok(Json(Envelope::ok(sessions)))
 }
 
 /* ---------- GET /auth/me ---------- */
@@ -490,6 +585,17 @@ pub async fn change_password(
     let hash = security::hash_password(&input.new_password)?;
     state.repo.update_password(user.id, &hash).await?;
     state.repo.revoke_all_sessions(user.id).await?;
+    state
+        .repo
+        .create_notification(&SecurityNotification {
+            id: Uuid::new_v4(),
+            user_id: user.id,
+            kind: "password_changed".to_owned(),
+            message: "パスワードが変更され、既存のセッションはログアウトされました。".to_owned(),
+            read_at: None,
+            created_at: Utc::now(),
+        })
+        .await?;
     audit(&state, Some(user.id), "password_change", "success").await;
     Ok(Json(Envelope::ok(PasswordChangeResponse {
         changed: true,

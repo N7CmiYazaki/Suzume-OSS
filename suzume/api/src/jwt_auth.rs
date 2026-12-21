@@ -13,6 +13,7 @@ use crate::{
 #[derive(Debug, Clone)]
 pub struct AuthUser {
     pub id: Uuid,
+    pub session_id: Uuid,
     pub role: Role,
     permissions: Vec<Permission>,
 }
@@ -63,6 +64,7 @@ pub async fn require_auth(state: &AppState, headers: &HeaderMap) -> Result<AuthU
 
     Ok(AuthUser {
         id: user.id,
+        session_id,
         role: user.role,
         permissions: user.permissions,
     })

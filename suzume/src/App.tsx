@@ -12,6 +12,8 @@ import { RolesScreen } from "./screens/Roles";
 import { UsersScreen } from "./screens/Users";
 import { StoreProvider, useStore } from "./store";
 import { ROLE_LABEL, type AuthState } from "./types";
+import type { NotificationResponse, PasskeyResponse, SessionResponse } from "./generated/api-types";
+import { createPasskey } from "./api/webauthn";
 
 export interface ConsoleScreen {
   id: string;
@@ -38,6 +40,19 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
   const store = useStore();
   const [mobileNav, setMobileNav] = useState(false);
   const [headerPanel, setHeaderPanel] = useState<"search" | "notifications" | "account" | null>(null);
+  const [sessions, setSessions] = useState<SessionResponse[]>([]);
+  const [sessionsLoading, setSessionsLoading] = useState(false);
+  const [sessionError, setSessionError] = useState("");
+  const [confirmLogoutAll, setConfirmLogoutAll] = useState(false);
+  const [loggingOutAll, setLoggingOutAll] = useState(false);
+  const [passkeys, setPasskeys] = useState<PasskeyResponse[]>([]);
+  const [passkeysLoading, setPasskeysLoading] = useState(false);
+  const [passkeyName, setPasskeyName] = useState("");
+  const [passkeyError, setPasskeyError] = useState("");
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const [securityNotifications, setSecurityNotifications] = useState<NotificationResponse[]>([]);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [notificationsError, setNotificationsError] = useState("");
   const [compact, setCompact] = useState(() => window.matchMedia("(width < 768px)").matches);
   useEffect(() => {
     const breakpoint = window.matchMedia("(width < 768px)");
@@ -66,6 +81,37 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
     return () => window.removeEventListener("keydown", shortcut);
   }, [store.auth, mobileNav]);
   const auth = store.auth;
+  useEffect(() => {
+    if (headerPanel !== "account" || auth?.mode !== "api") return;
+    let cancelled = false;
+    setSessionsLoading(true);
+    setSessionError("");
+    setPasskeysLoading(true);
+    setPasskeyError("");
+    void Promise.all([api.sessions(auth.accessToken), api.passkeys(auth.accessToken)]).then(([sessionResult, passkeyResult]) => {
+      if (cancelled) return;
+      if (sessionResult.ok) setSessions(sessionResult.data);
+      else setSessionError(sessionResult.error.message);
+      if (passkeyResult.ok) setPasskeys(passkeyResult.data);
+      else setPasskeyError(passkeyResult.error.message);
+      setSessionsLoading(false);
+      setPasskeysLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [headerPanel, auth?.mode, auth?.accessToken]);
+  useEffect(() => {
+    if (headerPanel !== "notifications" || auth?.mode !== "api") return;
+    let cancelled = false;
+    setNotificationsLoading(true);
+    setNotificationsError("");
+    void api.notifications(auth.accessToken).then((result) => {
+      if (cancelled) return;
+      if (result.ok) setSecurityNotifications(result.data);
+      else setNotificationsError(result.error.message);
+      setNotificationsLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [headerPanel, auth?.mode, auth?.accessToken]);
   if (!auth) return <LoginScreen />;
 
   const visibleScreens = screens.filter((screen) => screen.isVisible?.(auth) ?? true);
@@ -99,6 +145,78 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
     }
     setHeaderPanel(null);
     store.setAuth(null);
+  };
+
+  const logoutAll = async () => {
+    if (auth.mode !== "api") return;
+    setLoggingOutAll(true);
+    const result = await api.logoutAll(auth.accessToken);
+    setLoggingOutAll(false);
+    if (!result.ok) {
+      setSessionError(result.error.message);
+      return;
+    }
+    setConfirmLogoutAll(false);
+    setHeaderPanel(null);
+    store.setAuth(null);
+  };
+
+  const registerPasskey = async () => {
+    if (auth.mode !== "api" || !passkeyName.trim() || passkeyBusy) return;
+    setPasskeyBusy(true);
+    setPasskeyError("");
+    try {
+      const start = await api.startPasskeyRegistration(passkeyName.trim(), auth.accessToken);
+      if (!start.ok) {
+        setPasskeyError(start.error.message);
+        return;
+      }
+      const credential = await createPasskey(start.data.public_key);
+      const finish = await api.finishPasskeyRegistration(
+        start.data.challenge_id,
+        passkeyName.trim(),
+        credential,
+        auth.accessToken,
+      );
+      if (!finish.ok) {
+        setPasskeyError(finish.error.message);
+        return;
+      }
+      setPasskeys((items) => [...items, finish.data]);
+      setPasskeyName("");
+      store.flash("success", "パスキーを登録しました");
+    } catch (reason) {
+      setPasskeyError(reason instanceof DOMException && reason.name === "NotAllowedError"
+        ? "パスキー登録がキャンセルされました。"
+        : reason instanceof Error ? reason.message : "パスキーを登録できませんでした。");
+    } finally {
+      setPasskeyBusy(false);
+    }
+  };
+
+  const removePasskey = async (id: string) => {
+    if (auth.mode !== "api" || passkeyBusy) return;
+    setPasskeyBusy(true);
+    setPasskeyError("");
+    const result = await api.deletePasskey(id, auth.accessToken);
+    setPasskeyBusy(false);
+    if (!result.ok) {
+      setPasskeyError(result.error.message);
+      return;
+    }
+    setPasskeys((items) => items.filter((item) => item.id !== id));
+    store.flash("success", "パスキーを削除しました");
+  };
+
+  const markNotificationRead = async (id: string) => {
+    if (auth.mode !== "api") return;
+    const result = await api.markNotificationRead(id, auth.accessToken);
+    if (!result.ok) {
+      setNotificationsError(result.error.message);
+      return;
+    }
+    setSecurityNotifications((items) => items.map((item) =>
+      item.id === id ? { ...item, read_at: new Date().toISOString() } : item));
   };
 
   const inert = mobileNav ? { inert: "" } : {};
@@ -178,20 +296,83 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
         });
       }} />}
       {headerPanel === "notifications" && <Modal title="通知" onClose={closePanel} variant="drawer">
+        {notificationsLoading && <p className="modal-note" role="status">通知を読み込み中…</p>}
+        {notificationsError && <p className="login-error" role="alert">{notificationsError}</p>}
+        {auth.mode === "api" && securityNotifications.length > 0 && <ul className="security-notifications">
+          {securityNotifications.map((notification) => <li key={notification.id} className={notification.read_at ? "is-read" : ""}>
+            <FluentIcon name="shieldCheck" />
+            <div><strong>{notification.message}</strong><span>{new Date(notification.created_at).toLocaleString("ja-JP")}</span></div>
+            {!notification.read_at && <button className="text-btn" onClick={() => void markNotificationRead(notification.id)}>既読にする</button>}
+          </li>)}
+        </ul>}
         {store.notifications.length ? <ul className="header-notifications">{store.notifications.map((flash) => (
           <li className={`flash flash-${flash.kind}`} key={flash.id}>
             <FluentIcon name={notificationIcons[flash.kind]} />{flash.text}
           </li>
-        ))}</ul> : <p>現在の通知はありません。</p>}
+        ))}</ul> : auth.mode !== "api" || (!notificationsLoading && securityNotifications.length === 0)
+          ? <p>現在の通知はありません。</p> : null}
       </Modal>}
       {headerPanel === "account" && <Modal title="アカウント" onClose={closePanel}
         footer={auth.mode === "demo"
           ? <Button onClick={() => window.location.reload()}>デモを初期状態に戻す</Button>
-          : <Button className="btn secondary" onClick={logout}><FluentIcon name="logOut" />ログアウト</Button>}>
+          : <>
+            <Button className="btn secondary" onClick={logout}><FluentIcon name="logOut" />この端末をログアウト</Button>
+            <Button appearance="subtle" disabled={loggingOutAll || sessionsLoading}
+              onClick={() => setConfirmLogoutAll((value) => !value)}>
+              全端末からログアウト
+            </Button>
+          </>}>
         {auth.mode === "demo" && <p>変更はこのタブ内だけに反映され、再読み込みで消えます。</p>}
         <div className="account-summary"><Avatar email={auth.email} size={32} />
           <div><strong>{auth.email}</strong><em>{ROLE_LABEL[auth.role]}</em></div>
         </div>
+        {auth.mode === "api" && <section className="device-section" aria-labelledby="device-list-title">
+          <div className="section-heading"><h3 id="device-list-title">ログイン中の端末</h3><span>{sessions.length} 台</span></div>
+          {sessionsLoading && <p className="modal-note" role="status">端末一覧を読み込み中…</p>}
+          {!sessionsLoading && sessionError && <p className="login-error" role="alert">{sessionError}</p>}
+          {!sessionsLoading && !sessionError && <ul className="device-list">
+            {sessions.map((session) => <li key={session.id}>
+              <FluentIcon name="smartphone" />
+              <div>
+                <strong>{session.device_name}</strong>
+                <span>最終更新 {new Date(session.last_seen_at).toLocaleString("ja-JP")}</span>
+              </div>
+              {session.is_current && <em>この端末</em>}
+            </li>)}
+          </ul>}
+          {confirmLogoutAll && <div className="logout-confirm" role="alert">
+            <p>この端末を含むすべてのログインが無効になります。再び利用するにはログインし直してください。</p>
+            <Button appearance="primary" disabled={loggingOutAll} onClick={() => void logoutAll()}>
+              {loggingOutAll ? "ログアウト中…" : "全端末をログアウト"}
+            </Button>
+            <Button appearance="subtle" disabled={loggingOutAll} onClick={() => setConfirmLogoutAll(false)}>キャンセル</Button>
+          </div>}
+        </section>}
+        {auth.mode === "api" && <section className="device-section" aria-labelledby="passkey-list-title">
+          <div className="section-heading"><h3 id="passkey-list-title">パスキー</h3><span>{passkeys.length} 件</span></div>
+          {passkeyError && <p className="login-error" role="alert">{passkeyError}</p>}
+          {passkeysLoading ? <p className="modal-note" role="status">パスキーを読み込み中…</p> : <ul className="device-list">
+            {passkeys.map((passkey) => <li key={passkey.id}>
+              <FluentIcon name="keyRound" />
+              <div>
+                <strong>{passkey.name}</strong>
+                <span>{new Date(passkey.created_at).toLocaleDateString("ja-JP")} 登録</span>
+              </div>
+              <button className="icon-btn danger sm" aria-label={`${passkey.name}を削除`} disabled={passkeyBusy}
+                onClick={() => void removePasskey(passkey.id)}><FluentIcon name="trash2" /></button>
+            </li>)}
+          </ul>}
+          <form className="passkey-register" onSubmit={(event) => { event.preventDefault(); void registerPasskey(); }}>
+            <label className="field">
+              <span className="field-name">新しいパスキー名</span>
+              <input required minLength={1} maxLength={100} placeholder="例: MacBook Pro" value={passkeyName}
+                onChange={(event) => setPasskeyName(event.target.value)} />
+            </label>
+            <Button type="submit" disabled={passkeyBusy || !passkeyName.trim()}>
+              {passkeyBusy ? "処理中…" : "この端末に登録"}
+            </Button>
+          </form>
+        </section>}
       </Modal>}
     </div>
   );

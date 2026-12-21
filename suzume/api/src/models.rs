@@ -80,8 +80,89 @@ pub struct SessionRecord {
     pub id: Uuid,
     pub user_id: Uuid,
     pub refresh_token_hash: String,
+    pub device_name: String,
+    pub last_seen_at: DateTime<Utc>,
     pub expires_at: DateTime<Utc>,
     pub revoked_at: Option<DateTime<Utc>>,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone)]
+pub struct PasskeyRecord {
+    pub id: Uuid,
+    pub user_id: Uuid,
+    pub name: String,
+    pub credential_id: Vec<u8>,
+    pub credential: serde_json::Value,
+    pub created_at: DateTime<Utc>,
+    pub last_used_at: Option<DateTime<Utc>>,
+}
+
+#[derive(Debug, Clone)]
+pub struct WebauthnChallenge {
+    pub id: Uuid,
+    pub user_id: Uuid,
+    pub flow: String,
+    pub state: serde_json::Value,
+    pub expires_at: DateTime<Utc>,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RecoveryStatus {
+    PendingVerification,
+    Approved,
+    Completed,
+    Expired,
+    Rejected,
+}
+
+impl RecoveryStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::PendingVerification => "pending_verification",
+            Self::Approved => "approved",
+            Self::Completed => "completed",
+            Self::Expired => "expired",
+            Self::Rejected => "rejected",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "pending_verification" => Some(Self::PendingVerification),
+            "approved" => Some(Self::Approved),
+            "completed" => Some(Self::Completed),
+            "expired" => Some(Self::Expired),
+            "rejected" => Some(Self::Rejected),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct RecoveryRequest {
+    pub id: Uuid,
+    pub user_id: Uuid,
+    pub status: RecoveryStatus,
+    pub details: String,
+    pub identity_method: Option<String>,
+    pub identity_notes: Option<String>,
+    pub approved_by: Option<Uuid>,
+    pub recovery_token_hash: Option<String>,
+    pub expires_at: DateTime<Utc>,
+    pub verified_at: Option<DateTime<Utc>>,
+    pub completed_at: Option<DateTime<Utc>>,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone)]
+pub struct SecurityNotification {
+    pub id: Uuid,
+    pub user_id: Uuid,
+    pub kind: String,
+    pub message: String,
+    pub read_at: Option<DateTime<Utc>>,
     pub created_at: DateTime<Utc>,
 }
 
@@ -100,5 +181,8 @@ pub struct AuditRecord {
     pub action: String,
     pub result: String,
     pub request_id: String,
+    pub actor_id: Option<Uuid>,
+    pub target_user_id: Option<Uuid>,
+    pub metadata: serde_json::Value,
     pub created_at: DateTime<Utc>,
 }
