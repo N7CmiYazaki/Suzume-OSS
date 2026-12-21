@@ -26,24 +26,11 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             suzume/package-lock.json
-      - name: Build and pack Suzume
+      - name: Build and verify npm archive
         id: package
+        uses: ./.github/actions/check-package
         env:
           VITE_API_URL: ''
-        run: |
-          npm ci
-          archive="$(npm pack --ignore-scripts --silent)"
-          tar -tzf "$archive" > package-files.txt
-          grep -Fx package/dist/index.html package-files.txt
-          grep -Fx package/suzume/src/components/ui.tsx package-files.txt
-          grep -Fx package/suzume/package-lock.json package-files.txt
-          grep -Fx package/templates/console/README.md package-files.txt
-          grep -Fx package/suzume/api/src/auth.rs package-files.txt
-          grep -Fx package/templates/api/cpp/main.cpp package-files.txt
-          grep -Fx package/templates/api/go/main.go package-files.txt
-          grep -Fx package/templates/api/javascript/server.mjs package-files.txt
-          grep -Fx package/templates/api/typescript/server.mts package-files.txt
-          printf 'archive=%s\n' "$archive" >> "$GITHUB_OUTPUT"
       - name: Publish to the public npm registry
         env:
           ARCHIVE: ${{ steps.package.outputs.archive }}

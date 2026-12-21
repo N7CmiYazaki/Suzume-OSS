@@ -12,6 +12,7 @@
   },
   "files": [
     "bin/*.mjs",
+    "CHANGELOG.md",
     "dist",
     "templates/api",
     "suzume/api/Cargo.toml",
