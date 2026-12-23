@@ -31,6 +31,8 @@ jobs:
           npm ci --prefix suzume
           npm run build --prefix suzume -- --base=./
           mv suzume/dist site
+          asset=$(grep -oE 'assets/index-[a-zA-Z0-9_-]+[.]js' site/index.html | head -1)
+          test -s "site/$asset"
           cp LICENSE site/LICENSE.txt
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -50,14 +52,18 @@ jobs:
       - name: Deploy GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-      - name: Verify the published pages with curl
+      - name: Verify the public Suzume endpoint
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
           test -n "$PAGE_URL"
+          if [[ "$PAGE_URL" == "http://suzume.n7create.net/" ]]; then
+            curl -sS -I "$PAGE_URL" | grep -i '^location: https://suzume.n7create.net/'
+            PAGE_URL=https://suzume.n7create.net/
+          fi
           curl --fail --silent --show-error --location --retry 6 --retry-delay 5 --retry-all-errors \
             "${PAGE_URL%/}/" -o index.html
           grep -F '<title>Suzume' index.html
-          asset="$(sed -n 's/.*src="\.\/\(assets\/[^"]*\.js\)".*/\1/p' index.html)"
+          asset="$(sed -n 's/.*src="\.\?\/\(assets\/[^"]*\.js\)".*/\1/p' index.html)"
           test -n "$asset"
           curl --fail --silent --show-error --location "${PAGE_URL%/}/$asset" -o /dev/null
