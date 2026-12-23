@@ -123,6 +123,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setFlashes((items) => [...items.filter((entry) => entry.text !== text), item].slice(-4));
     setSession((session) => {
       if (!session || session.sessionId !== item.sessionId) return session;
+      if(kind==="success" && localStorage.getItem("suzume."+session.email+".notify")==="off")return session;
       const notifications = (session.notifications ?? []).filter((entry) => entry.text !== text);
       return { ...session, notifications: [{ id, kind, text }, ...notifications].slice(0, 20) };
     });

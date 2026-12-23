@@ -12,6 +12,7 @@ const templates = new URL("../templates/api/", import.meta.url);
 const rustFiles = ["Cargo.lock", "Cargo.toml", ".env.example", "Procfile", "README.md", "migrations", "src", "tests"];
 
 const consoleFiles = [
+  "playwright.config.ts", "e2e",
   ".env.example", "index.html", "package.json", "package-lock.json",
   "tsconfig.json", "vite.config.ts", "scripts", "src", "public",
 ];
@@ -37,6 +38,7 @@ export function init(args) {
   try {
     cpSync(fileURLToPath(new URL("../LICENSE", import.meta.url)), join(target, "LICENSE"));
     if (values.project) {
+      if(language==="rust")cpSync(fileURLToPath(new URL("compose.yaml",consoleSource)),join(target,"compose.yaml"));
       for (const file of consoleFiles) {
         cpSync(fileURLToPath(new URL(file, consoleSource)), join(target, file), { recursive: true });
       }
@@ -44,6 +46,7 @@ export function init(args) {
       cpSync(fileURLToPath(new URL("gitignore", projectDocs)), join(target, ".gitignore"));
       mkdirSync(join(target, "docs"));
       cpSync(fileURLToPath(new URL("../docs/suzume-ui-v2.0.md", import.meta.url)), join(target, "docs", "suzume-ui-v2.0.md"));
+      if(language==="rust")cpSync(fileURLToPath(new URL("../docs/operations.md",import.meta.url)),join(target,"docs","operations.md"));
     }
     copyApi(language, values.project ? join(target, "api") : target);
   } catch (error) {

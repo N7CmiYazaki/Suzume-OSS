@@ -6,6 +6,8 @@ import QRCode from "react-qr-code";
 import { api } from "../api/client";
 import { useStore } from "../store";
 
+const workers = import.meta.env.VITE_WORKERS === "true";
+
 type Step = "checking" | "offline" | "disabled" | "setup" | "password" | "totp" | "enroll";
 
 export function LoginScreen() {
@@ -136,10 +138,10 @@ export function LoginScreen() {
         {step === "checking" && <p role="status">初期設定を確認中…</p>}
         {(step === "offline" || step === "disabled") && <section>
           <h2>{step === "disabled" ? "セットアップキーを設定してください" : "管理コンソールを接続する"}</h2>
-          <p className="login-hint">{step === "disabled"
+          <p className="login-hint">{workers ? "Worker の D1 接続、SUZUME_SETUP_KEY と ENCRYPTION_KEY を確認してください。" : step === "disabled"
             ? "API の環境変数 SUZUME_SETUP_KEY に 32 文字以上のランダムな値を設定し、API を再起動してください。"
             : "このページから認証 API に接続できません。初回は Rust API と管理画面を同じ環境で起動してください。"}</p>
-          {step === "offline" && <div className="setup-command">
+          {!workers && step === "offline" && <div className="setup-command">
             <span>リポジトリのルートで API を起動</span>
             <code>./setup-local-env.sh<br />cd suzume/api<br />cargo run --locked</code>
             <span>別のターミナルで管理画面を起動</span>
@@ -164,7 +166,7 @@ export function LoginScreen() {
                 <span className="field-name">セットアップキー</span>
                 <Input aria-label="セットアップキー" aria-describedby="setup-hint" type="password" autoComplete="off" required value={setupKey}
                   onChange={(event) => setSetupKey(event.target.value)} />
-                <small id="setup-hint">API の .env 内の SUZUME_SETUP_KEY</small>
+                <small id="setup-hint">{workers?"Worker の SUZUME_SETUP_KEY":"API の .env 内の SUZUME_SETUP_KEY"}</small>
               </label>
             </>}
             <label className="field">

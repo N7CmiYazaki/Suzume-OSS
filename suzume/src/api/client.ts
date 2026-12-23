@@ -21,7 +21,7 @@ export type ApiUser = Omit<MeResponse, "role"> & { role: Role };
 const env = (import.meta as unknown as { env: Record<string, string> }).env;
 const API_URL = (env.VITE_API_URL ?? "").replace(/\/$/, "");
 
-async function request<T>(
+export async function request<T>(
   method: string,
   path: string,
   body?: unknown,

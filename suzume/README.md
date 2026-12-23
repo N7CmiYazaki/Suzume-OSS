@@ -14,7 +14,7 @@ Suzumeは、認証・ユーザー管理・権限制御のためのアプリで�
 
 ## 管理者と権限
 
-Administrator はユーザー一覧を参照できます。「ユーザー管理」権限を持つ Administrator は、ユーザー作成・停止、ロール変更、他の Administrator への権限付与・解除もできます。ユーザー管理画面の「追加権限」列で対象者を設定します。初期設定画面または CLI で作成した初期管理者にはこの権限が付いています。
+Administrator はユーザー一覧を参照できます。「ユーザー管理」権限を持つ Administrator は、ユーザー作成・停止、ロール変更、他の Administrator への権限付与・解除もできます。PostgreSQL 版ではユーザー詳細から設定します。カスタムロール、監査ログ、招待については [運用ガイド](../docs/operations.md) を参照してください。初期設定画面または CLI で作成した初期管理者にはこの権限が付いています。
 
 既存の PostgreSQL 環境では、新バージョンの起動前に `cargo run --manifest-path api/Cargo.toml -- migrate` を実行してください。旧 `admin` と旧 `super_admin` は Administrator に移行し、旧 `super_admin` にだけ「ユーザー管理」権限を引き継ぎます。Editor と Viewer は引き続き利用できます。
 

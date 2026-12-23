@@ -52,8 +52,7 @@ impl Settings {
             jwt_signing_key,
             totp_encryption_key,
             jwt_issuer: std::env::var("JWT_ISSUER").unwrap_or_else(|_| "suzume-api".into()),
-            jwt_audience: std::env::var("JWT_AUDIENCE")
-                .unwrap_or_else(|_| "suzume-console".into()),
+            jwt_audience: std::env::var("JWT_AUDIENCE").unwrap_or_else(|_| "suzume-console".into()),
             jwt_access_ttl: std::env::var("JWT_ACCESS_TTL")
                 .unwrap_or_else(|_| "600".into())
                 .parse()?,

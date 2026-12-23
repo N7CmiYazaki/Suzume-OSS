@@ -25,4 +25,3 @@ create_env() {
 }
 
 create_env suzume/api
-create_env suzume_admin/api

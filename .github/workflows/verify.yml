@@ -69,6 +69,8 @@ jobs:
           archive="$PWD/$ARCHIVE"
           cd "$(mktemp -d)"
           npm install "$archive" --ignore-scripts
+          ./node_modules/.bin/suzume setup --config-only
+          test -f suzume-app/compose.yaml
           ./node_modules/.bin/suzume init my-app --project
           test -f my-app/src/components/ui.tsx
           test -f my-app/docs/suzume-ui-v2.0.md
@@ -89,3 +91,73 @@ jobs:
           name: suzume-npm
           path: ${{ steps.package.outputs.archive }}
           if-no-files-found: error
+
+  console:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:test@127.0.0.1/postgres
+      JWT_SIGNING_KEY: local-only-test-signing-key-0123456789
+      TOTP_ENCRYPTION_KEY: "12345678901234567890123456789012"
+      SUZUME_SETUP_KEY: local-only-test-setup-key-0123456789
+    defaults:
+      run:
+        working-directory: suzume
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: rustup update stable && rustup default stable
+      - run: cargo test --locked --manifest-path api/Cargo.toml console_operations -- --ignored
+      - run: npm ci && npx playwright install --with-deps chromium
+      - name: Test the console and accessibility against PostgreSQL
+        run: |
+          cargo build --locked --manifest-path api/Cargo.toml
+          api/target/debug/suzume-api migrate
+          api/target/debug/suzume-api &
+          pid=$!
+          trap 'kill "$pid"' EXIT
+          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8080/ready
+          npm run test:e2e
+
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - name: Set up a fresh Compose project and verify the console proxy
+        run: |
+          node bin/suzume.mjs setup
+          trap 'docker compose -f suzume-app/compose.yaml down -v' EXIT
+          node bin/suzume.mjs dev &
+          curl -fsS --retry 80 --retry-delay 3 --retry-all-errors http://127.0.0.1:5173/api/v1/auth/setup | jq -e '.data.required and .data.enabled'
+
+  workers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: suzume/cloud
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --prefix .. && npm ci
+      - run: npm run build
+      - run: cd .. && npx playwright install --with-deps chromium
+      - run: npm test
+      - run: npx cf deploy --dry-run

@@ -467,3 +467,161 @@ async fn setup_is_guarded_and_only_one_request_wins() {
         false
     );
 }
+
+#[sqlx::test(migrations = "./migrations")]
+#[ignore = "requires a disposable PostgreSQL server with CREATEDB"]
+async fn console_operations(pool: sqlx::PgPool) {
+    let repo = suzume_api::PgRepo::new(pool.clone());
+    suzume_api::repo::seed_dev_user(
+        &repo,
+        "owner@example.org",
+        "test-password-123",
+        Role::Administrator,
+        vec![Permission::ManageUsers],
+    )
+    .await
+    .unwrap();
+    let mut state = AppState::new(settings(), Arc::new(repo));
+    state.register_plugin(
+        "reports",
+        true,
+        vec![(
+            "read",
+            axum::routing::get(|| async { axum::Json(json!({"ok":true})) }),
+        )],
+    );
+    let owner = full_enroll(&state, "owner@example.org").await;
+    let admin = Some(owner.as_str());
+    macro_rules! ok {
+        ($method:literal,$path:expr,$body:expr,$auth:expr) => {{
+            let (status, data) = call(
+                &state,
+                $method,
+                &format!("/api/v1/auth/{}", $path),
+                $body,
+                $auth,
+            )
+            .await;
+            assert_eq!(status, StatusCode::OK, "{} {data}", $path);
+            data
+        }};
+    }
+    assert_eq!(ok!("GET", "dashboard", None, admin)["sessions"], 1);
+    assert_eq!(ok!("GET", "console", None, admin)["role"], "administrator");
+    let mut invite = json!({"email":"guest@example.org","role":"viewer"});
+    let first = ok!("POST", "invitations", Some(invite.clone()), admin);
+    invite["id"] = ok!("GET", "invitations", None, admin)[0]["id"].clone();
+    let second = ok!("POST", "invitations", Some(invite), admin);
+    let accept = |v: &Value| {
+        Some(
+            json!({"token":v["link"].as_str().unwrap().split('=').last().unwrap(),"password":"test-password-123"}),
+        )
+    };
+    assert_eq!(
+        call(&state, "POST", "/api/v1/auth/accept", accept(&first), None)
+            .await
+            .0,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    ok!("POST", "accept", accept(&second), None);
+    assert_eq!(
+        call(&state, "POST", "/api/v1/auth/accept", accept(&second), None)
+            .await
+            .0,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    let guest = full_enroll(&state, "guest@example.org").await;
+    assert_eq!(
+        call(&state, "GET", "/api/v1/auth/directory", None, Some(&guest))
+            .await
+            .0,
+        StatusCode::FORBIDDEN
+    );
+    let row = ok!("GET", "directory?q=guest&sort=recent", None, admin)["rows"][0].clone();
+    assert!(row.get("password_hash").is_none());
+    ok!(
+        "PUT",
+        "roles",
+        Some(json!({"name":"support","grants":["users.read"]})),
+        admin
+    );
+    let path = format!("directory/{}", row["id"].as_str().unwrap());
+    ok!("PUT", &path, Some(json!({"role":"support"})), admin);
+    assert_eq!(
+        ok!("GET", "directory?role=support", None, Some(&guest))["rows"][0]["effective"],
+        json!(["users.read"])
+    );
+    assert_eq!(
+        call(&state, "GET", "/api/v1/auth/audit", None, Some(&guest))
+            .await
+            .0,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        ok!("GET", "audit?action=user_update&actor=owner", None, admin)["rows"][0]["before_state"]
+            ["role"],
+        "viewer"
+    );
+    assert_eq!(
+        call(
+            &state,
+            "GET",
+            "/api/v1/auth/plugins/reports/read",
+            None,
+            Some(&guest)
+        )
+        .await
+        .0,
+        StatusCode::FORBIDDEN
+    );
+    ok!(
+        "PUT",
+        "roles",
+        Some(
+            json!({"name":"support","grants":["users.read","users.update","plugin.reports.read"]})
+        ),
+        admin
+    );
+    assert_eq!(
+        ok!("GET", "plugins/reports/read", None, Some(&guest))["ok"],
+        true
+    );
+    let owner_id = ok!("GET", "directory?q=owner", None, admin)["rows"][0]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert_eq!(
+        call(
+            &state,
+            "PUT",
+            &format!("/api/v1/auth/directory/{owner_id}"),
+            Some(json!({"role":"viewer"})),
+            Some(&guest)
+        )
+        .await
+        .0,
+        StatusCode::FORBIDDEN
+    );
+    ok!("PUT", &path, Some(json!({"active":false})), admin);
+    assert_eq!(
+        call(&state, "GET", "/api/v1/auth/history", None, Some(&guest))
+            .await
+            .0,
+        StatusCode::UNAUTHORIZED
+    );
+    sqlx::query("INSERT INTO audit_logs(id,action,result,request_id,created_at) VALUES(gen_random_uuid(),'old','success','old',now()-interval '31 days')").execute(&pool).await.unwrap();
+    ok!("PUT", "retention", Some(json!({"days":30})), admin);
+    assert_eq!(
+        ok!("GET", "audit?action=old", None, admin)["rows"],
+        json!([])
+    );
+    sqlx::query("INSERT INTO users(id,email,password_hash) SELECT gen_random_uuid(),n||'@example.org','unused' FROM generate_series(1,25)n").execute(&pool).await.unwrap();
+    assert_eq!(ok!("GET", "directory", None, admin)["more"], true);
+    assert_eq!(
+        ok!("GET", "directory?page=1", None, admin)["rows"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+}

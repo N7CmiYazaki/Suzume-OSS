@@ -1,3 +1,4 @@
+import {useQueryClient} from "@tanstack/react-query"
 import { Button, Input, Select } from "@fluentui/react-components";
 import { useCallback, useId, useState, type FormEvent } from "react";
 import { api, toUser } from "../api/client";
@@ -15,7 +16,7 @@ export function InviteUserButton({ disabled = false }: { disabled?: boolean }) {
   return (
     <>
       <Button appearance="primary" className="btn primary" disabled={disabled} onClick={() => setOpen(true)}>
-        <FluentIcon name="plus" />ユーザーを招待
+        <FluentIcon name="plus" />アカウントを作成
       </Button>
       {open && <InviteUserDialog onClose={close} />}
     </>
@@ -24,6 +25,7 @@ export function InviteUserButton({ disabled = false }: { disabled?: boolean }) {
 
 function InviteUserDialog({ onClose }: { onClose: () => void }) {
   const { auth, canManageUsers, users, setUsers, flash, recordActivity } = useStore();
+  const cache=useQueryClient()
   const demo = auth?.mode === "demo";
   const formId = useId();
   const [email, setEmail] = useState("");
@@ -54,6 +56,7 @@ function InviteUserDialog({ onClose }: { onClose: () => void }) {
           return;
         }
         setUsers(current => [...current, toUser(result.data)]);
+        void cache.invalidateQueries({queryKey:["users"]})
       }
       recordActivity("userCreated");
       flash("success", `${address} を登録しました。`);
@@ -66,7 +69,7 @@ function InviteUserDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Modal title="ユーザーを招待" onClose={onClose}
+    <Modal title="アカウントを作成" onClose={onClose}
       footer={<>
         <Button className="btn secondary" onClick={onClose}>キャンセル</Button>
         <Button appearance="primary" className="btn primary" type="submit" form={formId} disabled={busy || !email.trim() || (!demo && password.length < 12)}>

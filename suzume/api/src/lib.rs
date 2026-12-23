@@ -1,4 +1,6 @@
 //! Suzume authentication and authorization API.
+mod operations;
+pub use operations::purge;
 mod auth;
 mod config;
 mod errors;
@@ -33,6 +35,8 @@ pub struct AppState {
     pub repo: SharedRepo,
     pub limiter: RateLimiter,
     pub setup_key: Option<String>,
+    plugin_permissions: Vec<String>,
+    plugin_routes: Vec<(String, String, axum::routing::MethodRouter<AppState>)>,
 }
 
 impl AppState {
@@ -43,6 +47,8 @@ impl AppState {
             repo,
             limiter,
             setup_key: None,
+            plugin_permissions: vec![],
+            plugin_routes: vec![],
         }
     }
 }
@@ -123,8 +129,10 @@ pub fn openapi_doc() -> utoipa::openapi::OpenApi {
     doc
 }
 
-pub fn app(state: AppState) -> Router {
+pub fn app(mut state: AppState) -> Router {
     let auth_routes = Router::new()
+        .merge(operations::routes())
+        .merge(operations::plugins(&mut state))
         .route("/setup", get(setup::status).post(setup::initialize))
         .route("/login", post(auth::login))
         .route("/2fa/verify", post(auth::verify_2fa))

@@ -3,6 +3,8 @@
 Suzume は、社内ツールや業務アプリケーション向けの Web 管理コンソール基盤です。React の管理画面と Rust の認証・ユーザー管理 API を組み合わせて、業務に合わせた画面や API を追加できます。
 
 [管理コンソール](https://suzume.n7create.net/) · [npm パッケージ](https://www.npmjs.com/package/@mgtc.jp/suzume) · [GitHub リポジトリ](https://github.com/N7CmiYazaki/Suzume-OSS)
+[Cloudflare Workers と専用 D1 で使用する](suzume/cloud/README.md)
+
 
 ## 主な機能
 
@@ -12,6 +14,22 @@ Suzume は、社内ツールや業務アプリケーション向けの Web 管�
 - **開発向け API** — Rust API、PostgreSQL マイグレーション、OpenAPI。開発時はインメモリでも起動できます。
 
 業務データの保存と、そのデータに対するアクセス制御は、追加する業務 API で実装します。
+
+## Docker Compose で開発を始める（次版）
+
+Node.js 22 以降と Docker Compose v2 が必要です。この変更を含むパッケージで利用できます。
+
+```sh
+npm install @mgtc.jp/suzume
+npx suzume setup
+npx suzume dev
+```
+
+公開前のソースではルートで `npm ci --ignore-scripts` を実行し、`node bin/suzume.mjs setup` と `node bin/suzume.mjs dev` を使います。セットアップは新しい `suzume-app/` に鍵と設定を生成し、PostgreSQL への接続とマイグレーションを確認します。初回ビルドには時間がかかります。既存の設定で再試行できます。`setup --config-only` は生成と設定検証のみを行います。
+
+既定の URL は http://127.0.0.1:5173/ です。初回キーは `suzume-app/api/.env` の `SUZUME_SETUP_KEY` を参照してください。Ctrl+C で停止し、再開時は同じディレクトリから dev を実行します。データは Compose ボリュームに保持されます。
+
+PostgreSQL 版にはカスタムロール、監査ログ、期限付き招待、セッションと認証推移の集計、プロフィール、プラグイン SDK があります。[運用と拡張](docs/operations.md) ・ [移行ガイド](docs/migration.md) ・ [セキュリティ](SECURITY.md) ・ [開発への参加](CONTRIBUTING.md)
 
 ## セットアップ
 
@@ -99,7 +117,7 @@ Vite が表示する URL を開き、初期管理者を作成して TOTP を登�
 
 - React コンソールに独自の画面を追加できます。Planner サンプルでフォームとナビゲーションの拡張方法を確認できます。[コンソール開発ガイド](https://github.com/N7CmiYazaki/Suzume-OSS/blob/main/suzume/README.md#独自画面を追加する)
 - レイアウト、配色、操作部品の設計基準を公開しています。[UI 設計仕様書 v2.0](https://github.com/N7CmiYazaki/Suzume-OSS/blob/main/docs/suzume-ui-v2.0.md)
-- 互換性の確認には旧版の資料を参照してください。[Suzume Admin（旧版）](https://github.com/N7CmiYazaki/Suzume-OSS/blob/main/suzume_admin/README.md)
+- 互換性の確認には旧版の資料を参照してください。[Suzume Admin（旧版）](https://github.com/N7CmiYazaki/Suzume-OSS/blob/main/archive/suzume_admin/README.md)
 
 ## UI ライブラリ
 

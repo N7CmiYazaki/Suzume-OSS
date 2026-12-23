@@ -1,0 +1,80 @@
+.ops,
+.ops-card {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ops-card {
+  padding: 20px;
+  border: 1px solid var(--pc-hairline);
+  background: var(--pc-surface-1);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+  justify-items: start;
+}
+.ops-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.ops-row input:not([type="checkbox"]),
+.ops-row select,
+.ops-card input:not([type="checkbox"]) {
+  font: inherit;
+  padding: 6px 10px;
+  color: var(--pc-text);
+  background: var(--pc-surface-1);
+  border: 1px solid var(--pc-control-border);
+  border-radius: 5px;
+  max-width: 100%;
+}
+.ops label,
+.ops-row label {
+  font-size: 14px;
+}
+.ops input[type="checkbox"] {
+  accent-color: var(--pc-accent);
+  margin-right: 8px;
+}
+.ops .table-scroll {
+  overflow: auto;
+  max-width: 100%;
+}
+.ops .data-table td {
+  white-space: nowrap;
+}
+.ops pre {
+  white-space: pre-wrap;
+  min-width: 220px;
+}
+.ops summary,
+.ops-card summary {
+  cursor: pointer;
+}
+.trend {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+  text-align: center;
+  font-size: 12px;
+}
+.trend div {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  gap: 5px;
+}
+.trend i {
+  width: 40%;
+  margin: auto;
+  display: inline-block;
+  vertical-align: bottom;
+  background: var(--pc-accent);
+}
+.trend i + i {
+  background: var(--pc-hue-2);
+}

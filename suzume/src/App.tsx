@@ -1,3 +1,11 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { plugins } from "./plugins";
+import { Pending,useRead,pref,type Policy } from "./api/operations";
+import { Audit } from "./screens/Audit";
+import { Directory } from "./screens/Directory";
+import { Matrix } from "./screens/Matrix";
+import { Account,Accept } from "./screens/Account";
+import "./screens/Operations.css";
 import NavigationView from "@evanpatchouli/react-winui/navigation-view";
 import { ConsoleTheme, Sparrow } from "./components/Design";
 import { Button } from "@fluentui/react-components";
@@ -32,6 +40,8 @@ const coreScreens: readonly ConsoleScreen[] = [
     isVisible: (auth) => auth.role === "administrator",
   },
   { id: "roles", label: "ロールと権限", icon: <FluentNavIcon name="shieldCheck" />, selectedIcon: <FluentNavIcon name="shieldCheck" selected />, Component: RolesScreen },
+  {id:"audit",label:"監査ログ",icon:<FluentNavIcon name="clipboardList"/>,Component:Audit},
+  {id:"account",label:"マイプロフィール",icon:<FluentIcon name="userRound"/>,Component:Account},
 ];
 
 function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
@@ -66,11 +76,30 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
     return () => window.removeEventListener("keydown", shortcut);
   }, [store.auth, mobileNav]);
   const auth = store.auth;
+  const config=useRead<Policy>("console")
+  const policy=config.data
+  const activePlugins=plugins()
+  const allowed=activePlugins.flatMap(plugin=>[...plugin.screens,...(plugin.settings?[plugin.settings]:[])].filter(screen=>!("permission" in screen)||!screen.permission||policy?.effective?.includes(String(screen.permission))))
+  useEffect(()=>{
+    if(!auth?.accessToken)return
+    const cleanup=plugins().map(p=>p.activate?.())
+    return ()=>cleanup.forEach(stop=>stop?.())
+  },[auth?.accessToken])
+  if(store.route==="accept"&&import.meta.env.VITE_PUBLIC_DEMO!=="true")return <Accept/>
+  if(auth?.mode==="api"&&!policy)return <div className="login-screen"><Pending query={config}/>{config.error&&<Button onClick={()=>store.setAuth(null)}>ログインに戻る</Button>}</div>
   if (!auth) return <LoginScreen />;
 
-  const visibleScreens = screens.filter((screen) => screen.isVisible?.(auth) ?? true);
+  const english=localStorage.getItem(pref(auth.email,"language"))==="en-US"
+  const names:Record<string,string>={overview:"Overview",roles:"Roles and permissions",users:"Users",audit:"Audit log",account:"My profile"}
+  const label=(s:ConsoleScreen)=>english&&names[s.id]||s.label
+  const visibleScreens = screens.filter((screen) => {
+   if(screen.id==="users"&&policy?.persistent)return policy.effective.some(k=>k==="users.read"||k==="users.create")
+   if(screen.id==="audit")return policy?.effective?.includes("audit.read")
+   if(screen.id==="account")return auth.mode==="api"
+   return (screen.isVisible?.(auth)??true)&&(!activePlugins.some(p=>p.screens.includes(screen)||p.settings===screen)||allowed.includes(screen))
+  });
   const activeScreen = visibleScreens.find((screen) => screen.id === store.route) ?? coreScreens[0];
-  const ActiveScreen = activeScreen.Component;
+  const ActiveScreen = policy?.persistent&&activeScreen.id==="users"?Directory:policy?.persistent&&activeScreen.id==="roles"?Matrix:activeScreen.Component;
   const managementScreens = visibleScreens.filter((screen) => coreScreens.includes(screen));
   const extensionScreens = visibleScreens.filter((screen) => !coreScreens.includes(screen));
 
@@ -81,8 +110,8 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
   };
 
   const renderLinks = (items: readonly ConsoleScreen[]) => items.map((screen) => (
-    <NavigationView.Item key={screen.id} value={screen.id} label={screen.label}
-      aria-label={screen.label} title={screen.label}
+    <NavigationView.Item key={screen.id} value={screen.id} label={label(screen)}
+      aria-label={label(screen)} title={label(screen)}
       icon={activeScreen.id === screen.id ? screen.selectedIcon ?? screen.icon : screen.icon}
       onClick={() => navigate(screen.id)} />
   ));
@@ -124,8 +153,8 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
           {brand}
         </div>
         <div className="workspace-tools">
-          <button className="global-search" aria-label="横断検索" aria-haspopup="dialog" onClick={() => setHeaderPanel("search")}>
-            <FluentIcon name="search" /><span>ユーザー、設定、操作履歴を検索</span><kbd>{navigator.platform.includes("Mac") ? "⌘ K" : "Ctrl K"}</kbd>
+          <button className="global-search" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog" onClick={() => setHeaderPanel("search")}>
+            <span className="sr-only">横断検索 </span><FluentIcon name="search" /><span>ユーザー、設定、操作履歴を検索</span><kbd>{navigator.platform.includes("Mac") ? "⌘ K" : "Ctrl K"}</kbd>
           </button>
           <div className="topbar-tools">
             <button className="icon-btn" aria-label="テーマを切り替え" title="テーマを切り替え"
@@ -150,7 +179,7 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
         </div>
         <NavigationView paneDisplayMode="expanded" paneOpen={compact || store.navDocked}
           value={activeScreen.id} showPaneToggle={false} paneAriaLabel="管理ナビゲーション"
-          paneHeader={<p className="nav-caption">管理コンソール</p>}>
+          paneHeader={<p className="nav-caption">{english?"Administration":"管理コンソール"}</p>}>
           {renderLinks(managementScreens)}
           {extensionScreens.length > 0 && <NavigationView.Separator />}
           {renderLinks(extensionScreens)}
@@ -161,8 +190,8 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
       <main className="console-main" id="main-content" tabIndex={-1} {...inert}>
         <div className="screen breadcrumb-wrapper">
           <nav className="breadcrumb" aria-label="パンくずリスト">
-            <a href="#/overview">ホーム</a><FluentIcon name="chevronRight" />
-            <span aria-current="page">{activeScreen.label}</span>
+            <a href="#/overview">{english?"Home":"ホーム"}</a><FluentIcon name="chevronRight" />
+            <span aria-current="page">{label(activeScreen)}</span>
           </nav>
           {auth.mode === "demo" && <StatusBadge tone="neutral">公開デモ</StatusBadge>}
         </div>
@@ -189,8 +218,9 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
           ? <Button onClick={() => window.location.reload()}>デモを初期状態に戻す</Button>
           : <Button className="btn secondary" onClick={logout}><FluentIcon name="logOut" />ログアウト</Button>}>
         {auth.mode === "demo" && <p>変更はこのタブ内だけに反映され、再読み込みで消えます。</p>}
+        {auth.mode==="api"&&<Button onClick={()=>{closePanel();navigate("account")}}>マイプロフィール</Button>}
         <div className="account-summary"><Avatar email={auth.email} size={32} />
-          <div><strong>{auth.email}</strong><em>{ROLE_LABEL[auth.role]}</em></div>
+          <div><strong>{auth.email}</strong><em>{policy?.role??ROLE_LABEL[auth.role]}</em></div>
         </div>
       </Modal>}
     </div>
@@ -199,12 +229,20 @@ function Shell({ screens }: { screens: readonly ConsoleScreen[] }) {
 
 export default function App({ screens = [] }: { screens?: readonly ConsoleScreen[] }) {
   const registeredScreens = [...coreScreens];
-  for (const screen of screens) {
+  for (const screen of [...screens,...plugins().flatMap(p=>[...p.screens,...(p.settings?[p.settings]:[])])]) {
     if (!/^[a-z][a-z0-9-]*$/.test(screen.id) || registeredScreens.some(({ id }) => id === screen.id)) {
       throw new Error(`Invalid or duplicate Suzume screen ID: ${screen.id}`);
     }
     registeredScreens.push(screen);
   }
 
-  return <StoreProvider><ConsoleTheme><Shell screens={registeredScreens} /></ConsoleTheme></StoreProvider>;
+  return <StoreProvider><ConsoleTheme><Session screens={registeredScreens}/></ConsoleTheme></StoreProvider>;
+}
+function Session({screens}:{screens:ConsoleScreen[]}){
+ const {auth}=useStore()
+ return <Cache key={auth?.accessToken??auth?.mode} screens={screens}/>
+}
+function Cache({screens}:{screens:ConsoleScreen[]}){
+ const [client]=useState(()=>new QueryClient())
+ return <QueryClientProvider client={client}><Shell screens={screens}/></QueryClientProvider>
 }

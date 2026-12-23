@@ -1,0 +1,54 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: suzume
+      POSTGRES_USER: suzume
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run suzume setup first}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U suzume -d suzume"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  api:
+    image: rust:1-bookworm
+    working_dir: /app
+    volumes:
+      - ./api:/app:ro
+      - cargo:/usr/local/cargo/registry
+      - target:/target
+    env_file: api/.env
+    environment:
+      CARGO_TARGET_DIR: /target
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    command: ["sh", "-ec", "cargo run --locked -- migrate && exec cargo run --locked"]
+    depends_on:
+      db:
+        condition: service_healthy
+  console:
+    image: node:24-bookworm-slim
+    working_dir: /app
+    volumes:
+      - ./src:/app/src:ro
+      - ./public:/app/public:ro
+      - ./index.html:/app/index.html:ro
+      - ./package.json:/app/package.json:ro
+      - ./package-lock.json:/app/package-lock.json:ro
+      - ./vite.config.ts:/app/vite.config.ts:ro
+      - ./tsconfig.json:/app/tsconfig.json:ro
+      - modules:/app/node_modules
+      - ./scripts:/app/scripts:ro
+    environment:
+      SUZUME_PROXY: http://api:8080
+    command: ["sh", "-ec", "npm ci && exec npm run dev"]
+    ports:
+      - "127.0.0.1:${SUZUME_PORT:-5173}:5173"
+    depends_on:
+      - api
+volumes:
+  db:
+  cargo:
+  target:
+  modules:

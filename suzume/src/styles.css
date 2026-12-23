@@ -325,7 +325,7 @@ input::placeholder, textarea::placeholder { color: var(--pc-text-tertiary); }
   .console, .console.nav-compact { grid-template-columns: minmax(0, 1fr); }
   .nav-header { display: flex; min-height: var(--pc-chrome-h); align-items: center; gap: 5px; }
   .global-search { border: 0; background: transparent; width: 32px; padding: 0; justify-content: center; }
-  .global-search span, .global-search kbd { display: none; }
+  .global-search span:not(.sr-only), .global-search kbd { display: none; }
   .console .sidenav {
     position: absolute;
     inset: 0 auto 0 0;

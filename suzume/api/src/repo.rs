@@ -14,6 +14,9 @@ use crate::models::{AuditRecord, Challenge, Permission, Role, SessionRecord, Use
 
 #[async_trait]
 pub trait Repository: Send + Sync {
+    fn pool(&self) -> Option<&PgPool> {
+        None
+    }
     async fn ping(&self) -> Result<(), ApiError>;
 
     async fn find_user_by_email(&self, email: &str) -> Result<Option<UserRecord>, ApiError>;
@@ -273,6 +276,9 @@ impl PgRepo {
 
 #[async_trait]
 impl Repository for PgRepo {
+    fn pool(&self) -> Option<&PgPool> {
+        Some(&self.pool)
+    }
     async fn ping(&self) -> Result<(), ApiError> {
         sqlx::query("SELECT 1")
             .execute(&self.pool)
@@ -345,6 +351,7 @@ impl Repository for PgRepo {
         sqlx::query_as::<_, UserRow>(
             "UPDATE users SET
                 role = COALESCE($2, role),
+                custom_role = CASE WHEN $2 IS NULL THEN custom_role END,
                 permissions = CASE WHEN COALESCE($2, role) = 'administrator'
                     THEN COALESCE($3, permissions) ELSE '{}' END,
                 is_active = COALESCE($4, is_active),
@@ -598,7 +605,10 @@ pub fn challenge_expiry() -> DateTime<Utc> {
     Utc::now() + Duration::minutes(5)
 }
 
-async fn insert_user(connection: &mut sqlx::PgConnection, u: &UserRecord) -> Result<(), ApiError> {
+pub(crate) async fn insert_user(
+    connection: &mut sqlx::PgConnection,
+    u: &UserRecord,
+) -> Result<(), ApiError> {
     sqlx::query(
             "INSERT INTO users (id, email, password_hash, role, is_active, totp_enabled, totp_secret_enc, created_at, updated_at, permissions)
              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)",

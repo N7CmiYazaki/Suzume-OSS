@@ -3,12 +3,14 @@ import { createServer, request as apiRequest } from "node:http";
 import { fileURLToPath } from "node:url";
 import sirv from "sirv";
 import { init } from "./init.mjs";
+import { development } from "./development.mjs";
 
 const [command, ...args] = process.argv.slice(2);
 try {
   if (command === "init") init(args);
+  else if (command === "setup" || command === "dev") await development(command,args);
   else if (command === "--help" || command === "-h") {
-    console.log("Usage: suzume [serve] | suzume init [directory] [--project] [--language <cpp|go|rust|js|ts>]");
+    console.log("Usage: suzume setup|dev [directory] | suzume [serve] | suzume init [directory] [--project] [--language <cpp|go|rust|js|ts>]");
   } else if ((!command || command === "serve") && !args.length) serveConsole();
   else throw new Error("Unknown arguments. Run suzume --help.");
 } catch (error) {

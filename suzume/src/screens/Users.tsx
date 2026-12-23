@@ -1,5 +1,7 @@
+import {useDevelopmentUsers, Pending} from "../api/operations"
+import {useQueryClient} from "@tanstack/react-query"
 import { Button, Select } from "@fluentui/react-components";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { FluentIcon } from "../components/FluentIcon";
 import { api, toUser } from "../api/client";
 import { InviteUserButton } from "../components/InviteUserButton";
@@ -28,27 +30,13 @@ export function UsersScreen() {
   const statusFilter = filters.get("status") ?? "";
   const filtered = Boolean(query || roleFilter || totpFilter || statusFilter);
   const token = store.auth?.accessToken ?? "";
-  const [loadedToken, setLoadedToken] = useState<string>();
+  const remote=useDevelopmentUsers(store.canAdmin)
+  const cache=useQueryClient()
   const demo = store.auth?.mode === "demo";
-  const accounts = demo || loadedToken === token ? store.users : [];
-  const detailUser = accounts.find((user) => user.id === detailId);
-
-  useEffect(() => {
-    if (!token || !store.canAdmin) return;
-    let cancelled = false;
-    void api.listUsers(token).then((result) => {
-      if (cancelled) return;
-      if (result.ok) {
-        store.setUsers(result.data.map(toUser));
-        setLoadedToken(token);
-      } else {
-        store.flash("error", result.error.message);
-      }
-    });
-    return () => { cancelled = true; };
-  }, [store.canAdmin, token]);
-
+  const accounts=store.users
+  const detailUser=accounts.find((user)=>user.id===detailId)
   const patchUser = (id: string, patch: Partial<User>) => {
+    if(!demo)void cache.invalidateQueries({queryKey:["users"]})
     store.setUsers((users) => users.map((user) => user.id === id ? { ...user, ...patch } : user));
   };
 
@@ -112,6 +100,7 @@ export function UsersScreen() {
     );
   }
 
+  if(!demo && !remote.isSuccess)return <Pending query={remote}/>
   const search = query.trim().toLowerCase();
   const visibleUsers = accounts.filter((user) =>
     (user.email.toLowerCase().includes(search) || user.id.toLowerCase().includes(search)) &&

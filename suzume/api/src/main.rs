@@ -66,6 +66,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Ok(());
     }
 
+    if let Some(db) = pool.clone() {
+        tokio::spawn(async move {
+            loop {
+                if suzume_api::purge(&db).await.is_err() {
+                    tracing::error!("audit cleanup failed");
+                }
+                tokio::time::sleep(std::time::Duration::from_secs(86400)).await;
+            }
+        });
+    }
     let repo: suzume_api::SharedRepo = match pool {
         Some(pool) => Arc::new(PgRepo::new(pool)),
         None => {

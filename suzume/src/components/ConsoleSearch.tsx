@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import {usePolicy,useDirectory,useDevelopmentUsers} from "../api/operations"
+import { useState } from "react";
 import { activityTypes } from "../activity";
-import { api, toUser } from "../api/client";
+
 import type { ConsoleScreen } from "../App";
 import { useStore } from "../store";
-import type { User } from "../types";
+
 import { FluentIcon } from "./FluentIcon";
 import { Modal } from "./ui";
 
@@ -12,23 +13,17 @@ export function ConsoleSearch({ screens, onClose, onNavigate }: {
   onClose: () => void;
   onNavigate: (route: string) => void;
 }) {
-  const { auth, canAdmin, activity, users } = useStore();
+  const { auth, canAdmin:legacy, activity, users } = useStore();
+  const policy=usePolicy()
+  const canAdmin=policy?.persistent?policy.effective.includes("users.read"):legacy
   const token = canAdmin && auth?.mode === "api" ? auth.accessToken : undefined;
   const [query, setQuery] = useState("");
-  const [remote, setRemote] = useState<{ token: string; users: User[] | null }>();
-  const [retry, setRetry] = useState(0);
-  useEffect(() => {
-    if (!token) return;
-    let cancelled = false;
-    void api.listUsers(token).then((result) => {
-      if (!cancelled) setRemote({ token, users: result.ok ? result.data.map(toUser) : null });
-    });
-    return () => { cancelled = true; };
-  }, [token, retry]);
-
   const term = query.trim().toLowerCase();
   const matches = (value: string) => value.toLowerCase().includes(term);
-  const accountSource = auth?.mode === "demo" ? users : remote?.token === token ? remote?.users : undefined;
+  const directory=useDirectory(new URLSearchParams({q:term}),!!term&&!!policy?.persistent&&canAdmin)
+  const development=useDevelopmentUsers(!!token&&!!term&&!policy?.persistent)
+  const remote=policy?.persistent?directory:development
+  const accountSource = policy?.persistent?directory.data?.rows:auth?.mode==="demo"||development.data?users:undefined;
   const accounts = term && canAdmin ? accountSource?.filter((user) => matches(user.email) || matches(user.id)).slice(0, 8) ?? [] : [];
   const settings = screens.filter((screen) => matches(screen.label) || (screen.id === "roles" && matches("設定 権限")));
   const events = term ? activity.filter((entry) => {
@@ -57,11 +52,10 @@ export function ConsoleSearch({ screens, onClose, onNavigate }: {
           </button></li>
         ))}</ul></section>}
       </div>
-      {term && token && remote?.token !== token && <p role="status">ユーザーを取得中です。</p>}
-      {term && token && remote?.token === token && remote.users === null && (
+      {term && token && remote.isPending && <p role="status">ユーザーを取得中です。</p>}
+      {term && token && remote.isError && (
         <p role="status">ユーザーを取得できませんでした。 <button className="text-btn" onClick={() => {
-          setRemote(undefined);
-          setRetry((attempt) => attempt + 1);
+          void remote.refetch()
         }}>再試行</button></p>
       )}
       {term && !settings.length && !accounts.length && !events.length && (!token || accountSource) && <p role="status">一致する結果がありません。</p>}

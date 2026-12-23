@@ -12,3 +12,6 @@ target/
 **/api/openapi.json
 
 /.suzume-language
+
+test-results/
+playwright-report/

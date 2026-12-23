@@ -1,6 +1,8 @@
+import {Metrics,type Summary} from "./Metrics"
+import {usePolicy,useRead,useDevelopmentUsers} from "../api/operations"
 import { Button } from "@fluentui/react-components";
-import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
-import { api, toUser } from "../api/client";
+import { type ComponentProps, type ReactNode } from "react";
+
 import { InviteUserButton } from "../components/InviteUserButton";
 import { InfoBar, StatusBadge } from "../components/ui";
 import { FluentIcon } from "../components/FluentIcon";
@@ -35,36 +37,22 @@ function SecurityCheck({ icon, title, children, link, href }: {
 }
 
 export function Overview() {
-  const { auth, canAdmin, users, setUsers } = useStore();
+  const {auth,canAdmin:legacy,users,navigate}=useStore()
+  const policy=usePolicy()
+  const canAdmin=policy?.persistent?policy.effective.includes("users.read"):legacy
+  const summary=useRead<Summary>("dashboard",!!policy?.persistent&&canAdmin)
+  const data=summary.data
   const apiToken = auth?.mode === "api" && canAdmin ? auth.accessToken : undefined;
-  const [loadedToken, setLoadedToken] = useState<string>();
-  const [failedToken, setFailedToken] = useState<string>();
-  const [retry, setRetry] = useState(0);
-
-  useEffect(() => {
-    if (!apiToken) return;
-    let cancelled = false;
-    void api.listUsers(apiToken).then((result) => {
-      if (cancelled) return;
-      if (result.ok) {
-        setUsers(result.data.map(toUser));
-        setLoadedToken(apiToken);
-        setFailedToken(undefined);
-      } else {
-        setFailedToken(apiToken);
-      }
-    });
-    return () => { cancelled = true; };
-  }, [apiToken, retry, setUsers]);
-
-  if (!auth) return null;
-  const ready = auth.mode === "demo" || (apiToken !== undefined && loadedToken === apiToken);
-  const failed = apiToken !== undefined && failedToken === apiToken;
-  const total = users.length;
-  const active = users.filter((user) => user.status === "active").length;
-  const enrolled = users.filter((user) => user.totpEnabled).length;
+  const development=useDevelopmentUsers(!!apiToken&&!policy?.persistent)
+  const query=policy?.persistent?summary:development
+  if(!auth)return null
+  const ready=auth.mode==="demo"||query.isSuccess
+  const failed=query.isError
+  const total = data?.total??users.length;
+  const active = data?.active??users.filter((user) => user.status === "active").length;
+  const enrolled = data?.enrolled??users.filter((user) => user.totpEnabled).length;
   const missing = total - enrolled;
-  const admins = users.filter((user) => user.role === "administrator").length;
+  const admins = data?.admins??users.filter((user) => user.role === "administrator").length;
   const coverage = total ? Math.round(enrolled * 100 / total) : 0;
   const pending = failed ? "集計を取得できません" : "集計中…";
   let enrollmentNote = pending;
@@ -78,13 +66,12 @@ export function Overview() {
       <header className="page-head overview-header">
         <div className="overview-heading"><h1>管理ダッシュボード</h1>
         </div>
-        <InviteUserButton disabled={Boolean(apiToken) && !ready && !failed} />
+        {policy?.persistent?policy.effective.includes("users.create")&&<Button appearance="primary" onClick={()=>navigate("users")}>ユーザーを招待</Button>:<InviteUserButton disabled={Boolean(apiToken) && !ready && !failed} />}
       </header>
 
       {canAdmin && failed && <InfoBar tone="error" title="ユーザーの集計を取得できませんでした"
         action={<Button className="btn secondary" onClick={() => {
-          setFailedToken(undefined);
-          setRetry((attempt) => attempt + 1);
+          void query.refetch()
         }}>再試行</Button>}>
         API への接続を確認し、もう一度お試しください。
       </InfoBar>}
@@ -123,16 +110,17 @@ export function Overview() {
             </MetricCard>
           </>}
           <MetricCard label="ロール" icon="layers">
-            <div className="metric-main"><strong className="metric-value">{ROLES.length}</strong></div>
+            <div className="metric-main"><strong className="metric-value">{policy?.roles?.length??ROLES.length}</strong></div>
             <div className="role-tags">{ROLES.map((role) => <StatusBadge key={role}>{tagLabels[role]}</StatusBadge>)}</div>
           </MetricCard>
           <MetricCard label="現在のロール" icon="userRound">
-            <div className="metric-main"><StatusBadge><FluentIcon name="shieldCheck" />{ROLE_LABEL[auth.role]}</StatusBadge></div>
+            <div className="metric-main"><StatusBadge><FluentIcon name="shieldCheck" />{policy?.role??ROLE_LABEL[auth.role]}</StatusBadge></div>
             <small className="metric-note account-email" title={auth.email}>{auth.email}</small>
           </MetricCard>
         </dl>
       </section>
 
+      {data&&<Metrics data={data}/>}
       <div className="operations-grid">
         <ActivityPanel />
         <section className="dashboard-panel security-panel" aria-labelledby="security-title">
@@ -148,7 +136,7 @@ export function Overview() {
               {ready ? `対象の管理者アカウントは ${admins} 件です。` : "管理者に付与された追加権限を確認できます。"}
             </SecurityCheck> : <SecurityCheck icon="shieldCheck" title="自分のアクセス権"
               href="#/roles" link="ロールと権限を確認">
-              {ROLE_LABEL[auth.role]} に許可されている操作を確認できます。
+              {policy?.role??ROLE_LABEL[auth.role]} に許可されている操作を確認できます。
             </SecurityCheck>}
           </ul>
         </section>

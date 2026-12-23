@@ -553,8 +553,23 @@ pub async fn create_user(
         created_at: now,
         updated_at: now,
     };
-    state.repo.create_user(&user).await?;
-    audit(&state, Some(auth.id), "user_create", "success").await;
+    if let Some(db) = state.repo.pool() {
+        let mut tx = db.begin().await?;
+        crate::repo::insert_user(&mut tx, &user).await?;
+        crate::operations::log(
+            &mut tx,
+            auth.id,
+            "user_create",
+            &user.id.to_string(),
+            serde_json::Value::Null,
+            serde_json::json!({"role":user.role,"active":true}),
+        )
+        .await?;
+        tx.commit().await?;
+    } else {
+        state.repo.create_user(&user).await?;
+        audit(&state, Some(auth.id), "user_create", "success").await;
+    }
     Ok((
         axum::http::StatusCode::CREATED,
         Json(Envelope::ok(MeResponse {
@@ -647,15 +662,36 @@ pub async fn update_user(
         }
         permissions
     });
-    let user = state
-        .repo
-        .update_user(user_id, role, permissions, input.is_active)
-        .await?
-        .ok_or_else(|| ApiError::not_found("USER_NOT_FOUND", "User not found."))?;
-    if input.is_active == Some(false) {
-        state.repo.revoke_all_sessions(user_id).await?;
-    }
-    audit(&state, Some(auth.id), "user_update", "success").await;
+    let user = if state.repo.pool().is_some() {
+        crate::operations::apply(
+            &state,
+            &headers,
+            user_id,
+            crate::operations::Patch {
+                role: input.role,
+                active: input.is_active,
+                manager: permissions.map(|v| v.contains(&Permission::ManageUsers)),
+            },
+            "user_update",
+        )
+        .await?;
+        state
+            .repo
+            .find_user_by_id(user_id)
+            .await?
+            .ok_or_else(ApiError::internal)?
+    } else {
+        let user = state
+            .repo
+            .update_user(user_id, role, permissions, input.is_active)
+            .await?
+            .ok_or_else(|| ApiError::not_found("USER_NOT_FOUND", "User not found."))?;
+        if input.is_active == Some(false) {
+            state.repo.revoke_all_sessions(user_id).await?;
+        }
+        audit(&state, Some(auth.id), "user_update", "success").await;
+        user
+    };
     Ok(Json(Envelope::ok(MeResponse {
         id: user.id.to_string(),
         email: user.email,
@@ -692,13 +728,28 @@ pub async fn disable_user(
             "You cannot disable your own account.",
         ));
     }
-    state
-        .repo
-        .find_user_by_id(user_id)
-        .await?
-        .ok_or_else(|| ApiError::not_found("USER_NOT_FOUND", "User not found."))?;
-    state.repo.set_user_active(user_id, false).await?;
-    state.repo.revoke_all_sessions(user_id).await?;
-    audit(&state, Some(auth.id), "user_disable", "success").await;
+    if state.repo.pool().is_some() {
+        crate::operations::apply(
+            &state,
+            &headers,
+            user_id,
+            crate::operations::Patch {
+                role: None,
+                active: Some(false),
+                manager: None,
+            },
+            "user_disable",
+        )
+        .await?;
+    } else {
+        state
+            .repo
+            .find_user_by_id(user_id)
+            .await?
+            .ok_or_else(|| ApiError::not_found("USER_NOT_FOUND", "User not found."))?;
+        state.repo.set_user_active(user_id, false).await?;
+        state.repo.revoke_all_sessions(user_id).await?;
+        audit(&state, Some(auth.id), "user_disable", "success").await;
+    }
     Ok(Json(Envelope::ok(DisabledResponse { disabled: true })))
 }

@@ -5,9 +5,9 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      "/api": "http://127.0.0.1:8080",
-      "/openapi.json": "http://127.0.0.1:8080",
-      "/health": "http://127.0.0.1:8080",
+      "/api": process.env.SUZUME_PROXY || "http://127.0.0.1:8080",
+      "/openapi.json": process.env.SUZUME_PROXY || "http://127.0.0.1:8080",
+      "/health": process.env.SUZUME_PROXY || "http://127.0.0.1:8080",
     },
   },
 });
