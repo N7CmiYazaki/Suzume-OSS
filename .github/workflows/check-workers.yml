@@ -1,0 +1,34 @@
+name: Check Suzume public endpoint
+on:
+  workflow_dispatch:
+    inputs:
+      host:
+        type: choice
+        required: true
+        description: Suzume hostname
+        options:
+          - suzume-console.miyazakitoma.workers.dev
+          - suzume.n7create.net
+permissions: {}
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify frontend, setup status and access control
+        env:
+          HOST: ${{ inputs.host }}
+        run: |
+          case "$HOST" in
+            suzume-console.miyazakitoma.workers.dev|suzume.n7create.net) ;;
+            *) exit 1 ;;
+          esac
+          curl -fsS --retry 3 "https://$HOST/" -o index.html
+          grep -F '<title>Suzume</title>' index.html
+          asset=$(grep -oE '/assets/index-[A-Za-z0-9_-]+\.js' index.html | head -1)
+          test -n "$asset"
+          curl -fsS "https://$HOST$asset" -o console.js
+          sha256sum console.js
+          curl -fsS "https://$HOST/api/v1/auth/setup" | tee setup.json | jq -e '.required == false or (.required == true and .enabled == true)'
+          cat setup.json
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "https://$HOST/api/v1/auth/directory")" = 401

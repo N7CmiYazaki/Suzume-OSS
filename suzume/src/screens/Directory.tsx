@@ -1,3 +1,4 @@
+import { RecoveryPanel } from "./Users";
 import { Button } from "@fluentui/react-components";
 import { useState } from "react";
 import { Modal } from "../components/ui";
@@ -172,6 +173,7 @@ export function Directory() {
   return (
     <div className="screen ops">
       <h1>ユーザー管理</h1>
+      {import.meta.env.VITE_WORKERS !== "true" && <RecoveryPanel/>}
       {policy.effective.includes("users.create") && <Invitations />}
       {read && (
         <>

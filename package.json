@@ -1,6 +1,6 @@
 {
   "name": "@mgtc.jp/suzume",
-  "version": "0.3.1",
+  "version": "0.5.0",
   "license": "Apache-2.0",
   "description": "Suzume management console, reusable React components, and API starters",
   "type": "module",
@@ -12,6 +12,7 @@
   },
   "files": [
     "bin/*.mjs",
+    "CHANGELOG.md",
     "dist",
     "templates/api",
     "suzume/api/Cargo.toml",
@@ -37,7 +38,23 @@
     "docs/suzume-ui-v2.0.md",
     "docs/operations.md",
     "templates/console/README.md",
-    "templates/console/gitignore"
+    "templates/console/gitignore",
+    "suzume/cloud/README.md",
+    "suzume/cloud/cloudflare.config.ts",
+    "suzume/cloud/durable.js",
+    "suzume/cloud/guard.mjs",
+    "suzume/cloud/operations.js",
+    "suzume/cloud/package-lock.json",
+    "suzume/cloud/package.json",
+    "suzume/cloud/prepare.mjs",
+    "suzume/cloud/schema.sql",
+    "suzume/cloud/security.js",
+    "suzume/cloud/test.js",
+    "suzume/cloud/vite.config.js",
+    "suzume/cloud/worker.js",
+    "docs/migration.md",
+    "SECURITY.md",
+    "CONTRIBUTING.md"
   ],
   "scripts": {
     "build": "npm run build --prefix suzume -- --base=./ --outDir ../dist --emptyOutDir",

@@ -6,13 +6,14 @@ import { once } from "node:events";
 import test from "node:test";
 import assert from "node:assert/strict";
 
-test("console only uses its private D1", async () => {
+const sqlite = !!process.env.SUZUME_SQLITE;
+test("private console " + (sqlite ? "SQLite" : "D1"), async () => {
   const key = randomBytes(32).toString("hex");
   const mf = new Miniflare({
     modules: true,
-    scriptPath: ".cloudflare/output/v1/workers/default/bundle/index.js",
+    scriptPath: sqlite ? ".cloudflare/sqlite/index.js" : ".cloudflare/output/v1/workers/default/bundle/index.js",
     compatibilityDate: "2026-07-01",
-    d1Databases: ["DB"],
+    ...(sqlite ? { durableObjects: { CONSOLE: { className:"SuzumeConsole",useSQLite:true } } } : {d1Databases:["DB"]}),
     bindings: {
       SUZUME_SETUP_KEY: key,
       ENCRYPTION_KEY: randomBytes(32).toString("hex"),
@@ -21,8 +22,8 @@ test("console only uses its private D1", async () => {
     host: "127.0.0.1",
   });
   try {
-    const db = await mf.getD1Database("DB");
-    await db.batch(
+    const db = sqlite ? null : await mf.getD1Database("DB");
+    if(db) await db.batch(
       readFileSync("schema.sql", "utf8")
         .split(";")
         .filter((q) => q.trim())
@@ -44,11 +45,12 @@ test("console only uses its private D1", async () => {
     const run = spawn("npm", ["run", "test:e2e"], {
       cwd: "..",
       stdio: "inherit",
-      env: { ...process.env, SUZUME_SETUP_KEY: key, SUZUME_PROXY: root },
+      env: { ...process.env, VITE_WORKERS: "true", SUZUME_SETUP_KEY: key, SUZUME_PROXY: root },
     });
     const [code] = await once(run, "exit");
     assert.equal(code, 0);
-    assert.equal(
+    assert.deepEqual(await (await fetch(api+"setup")).json(),{required:false,enabled:false});
+    if(db) assert.equal(
       (await db.prepare("SELECT count(*) n FROM users").first()).n,
       2,
     );

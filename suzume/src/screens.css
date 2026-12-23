@@ -94,6 +94,8 @@
 }
 .login-card .text-btn { margin-top: 12px; }
 .login-foot svg { vertical-align: middle; margin-inline-end: 4px; }
+.login-recovery-links { display: flex; justify-content: space-between; gap: 12px; }
+.login-recovery-links .text-btn { font-size: 11px; }
 .affix-btn {
   display: grid;
   width: 28px;

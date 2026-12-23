@@ -39,6 +39,12 @@ export function init(args) {
     cpSync(fileURLToPath(new URL("../LICENSE", import.meta.url)), join(target, "LICENSE"));
     if (values.project) {
       if(language==="rust")cpSync(fileURLToPath(new URL("compose.yaml",consoleSource)),join(target,"compose.yaml"));
+      if (language === "rust") {
+        mkdirSync(join(target,"cloud"));
+        for (const file of ["README.md", "cloudflare.config.ts", "durable.js", "guard.mjs", "operations.js", "package-lock.json", "package.json", "prepare.mjs", "schema.sql", "security.js", "test.js", "vite.config.js", "worker.js"]) {
+          cpSync(fileURLToPath(new URL("cloud/"+file,consoleSource)),join(target,"cloud",file));
+        }
+      }
       for (const file of consoleFiles) {
         cpSync(fileURLToPath(new URL(file, consoleSource)), join(target, file), { recursive: true });
       }

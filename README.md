@@ -3,7 +3,7 @@
 Suzume は、社内ツールや業務アプリケーション向けの Web 管理コンソール基盤です。React の管理画面と Rust の認証・ユーザー管理 API を組み合わせて、業務に合わせた画面や API を追加できます。
 
 [管理コンソール](https://suzume.n7create.net/) · [npm パッケージ](https://www.npmjs.com/package/@mgtc.jp/suzume) · [GitHub リポジトリ](https://github.com/N7CmiYazaki/Suzume-OSS)
-[Cloudflare Workers と専用 D1 で使用する](suzume/cloud/README.md)
+[Cloudflare Workers と専用 SQLite または D1 で使用する](suzume/cloud/README.md)
 
 
 ## 主な機能

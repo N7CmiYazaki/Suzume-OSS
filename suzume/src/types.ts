@@ -22,8 +22,8 @@ export type AuthState = {
   role: Role;
   permissions: Permission[];
 } & (
-  | { mode: "api"; accessToken: string; refreshToken: string }
-  | { mode: "demo"; accessToken?: never; refreshToken?: never }
+  | { mode: "api"; accessToken: string; refreshToken: string; accessTokenExpiresAt: number }
+  | { mode: "demo"; accessToken?: never; refreshToken?: never; accessTokenExpiresAt?: never }
 );
 
 export interface Flash {

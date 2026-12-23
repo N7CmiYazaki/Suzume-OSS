@@ -237,15 +237,16 @@ async function dispatch(req, env) {
   const bearer = req.headers
     .get("Authorization")
     ?.match(/^Bearer ([\w-]{43})$/)?.[1];
-  const raw = route === "POST logout" ? p.refresh_token : bearer;
+  const raw = ["POST logout","POST refresh"].includes(route) ? p.refresh_token : bearer;
   check(typeof raw === "string", 401, "再ログインしてください。");
   const hash = await digest(raw);
   const u = await sql(
-    "SELECT u.*,r.grants FROM sessions s JOIN users u ON s.uid=u.id AND u.revision=s.revision JOIN roles r ON r.name=u.role WHERE s.digest=? AND s.expires>? AND u.active=1",
+    "SELECT u.*,r.grants,s.expires FROM sessions s JOIN users u ON s.uid=u.id AND u.revision=s.revision JOIN roles r ON r.name=u.role WHERE s.digest=? AND s.expires>? AND u.active=1",
     hash,
     now,
   ).first();
   check(u, 401, "再ログインしてください。");
+  if (route === "POST refresh") return json({access_token:raw,refresh_token:raw,expires_in:Math.ceil((u.expires-now)/1000)});
   if (route === "POST logout") {
     await db.batch([
       sql("DELETE FROM sessions WHERE digest=?", hash),

@@ -6,7 +6,9 @@ mod config;
 mod errors;
 mod jwt_auth;
 pub mod models;
+mod passkeys;
 mod rate_limit;
+mod recovery;
 pub mod repo;
 mod request_id;
 mod schemas;
@@ -16,7 +18,7 @@ mod tokens;
 mod totp;
 
 use axum::{
-    routing::{get, post, put},
+    routing::{delete, get, post, put},
     Json, Router,
 };
 use serde::Serialize;
@@ -75,12 +77,26 @@ struct HealthResponse {
         auth::refresh,
         auth::logout,
         auth::logout_all,
+        auth::list_sessions,
         auth::me,
         auth::change_password,
         auth::create_user,
         auth::list_users,
         auth::update_user,
         auth::disable_user,
+        passkeys::list_passkeys,
+        passkeys::start_registration,
+        passkeys::finish_registration,
+        passkeys::delete_passkey,
+        passkeys::start_authentication,
+        passkeys::finish_authentication,
+        recovery::request_recovery,
+        recovery::list_requests,
+        recovery::approve_request,
+        recovery::reject_request,
+        recovery::complete_recovery,
+        recovery::list_notifications,
+        recovery::mark_notification_read,
         health,
         ready
     ),
@@ -101,15 +117,32 @@ struct HealthResponse {
         schemas::PasswordChangeRequest,
         schemas::PasswordChangeResponse,
         schemas::RevokedResponse,
+        schemas::SessionResponse,
         schemas::DisabledResponse,
         schemas::MeResponse,
+        schemas::PasskeyRegistrationStartRequest,
+        schemas::PasskeyChallengeResponse,
+        schemas::PasskeyRegistrationFinishRequest,
+        schemas::PasskeyAuthenticationStartRequest,
+        schemas::PasskeyAuthenticationFinishRequest,
+        schemas::PasskeyResponse,
+        schemas::RecoveryRequestInput,
+        schemas::RecoverySubmittedResponse,
+        schemas::RecoveryRequestResponse,
+        schemas::RecoveryApprovalInput,
+        schemas::RecoveryRejectionInput,
+        schemas::RecoveryApprovalResponse,
+        schemas::RecoveryCompleteInput,
+        schemas::NotificationResponse,
         models::Permission,
         errors::ErrorEnvelope,
         HealthResponse
     )),
     tags(
         (name = "auth", description = "Authentication and session management (Argon2id + TOTP + JWT)"),
-        (name = "users", description = "User and role management")
+        (name = "users", description = "User and role management"),
+        (name = "passkeys", description = "Passkey registration and authentication"),
+        (name = "recovery", description = "Administrator-verified account recovery")
     )
 )]
 pub struct ApiDoc;
@@ -141,6 +174,43 @@ pub fn app(mut state: AppState) -> Router {
         .route("/refresh", post(auth::refresh))
         .route("/logout", post(auth::logout))
         .route("/logout-all", post(auth::logout_all))
+        .route("/sessions", get(auth::list_sessions))
+        .route("/passkeys", get(passkeys::list_passkeys))
+        .route(
+            "/passkeys/register/start",
+            post(passkeys::start_registration),
+        )
+        .route(
+            "/passkeys/register/finish",
+            post(passkeys::finish_registration),
+        )
+        .route("/passkeys/{id}", delete(passkeys::delete_passkey))
+        .route(
+            "/passkeys/authenticate/start",
+            post(passkeys::start_authentication),
+        )
+        .route(
+            "/passkeys/authenticate/finish",
+            post(passkeys::finish_authentication),
+        )
+        .route(
+            "/recovery/requests",
+            get(recovery::list_requests).post(recovery::request_recovery),
+        )
+        .route(
+            "/recovery/requests/{id}/approve",
+            post(recovery::approve_request),
+        )
+        .route(
+            "/recovery/requests/{id}/reject",
+            post(recovery::reject_request),
+        )
+        .route("/recovery/complete", post(recovery::complete_recovery))
+        .route("/notifications", get(recovery::list_notifications))
+        .route(
+            "/notifications/{id}/read",
+            post(recovery::mark_notification_read),
+        )
         .route("/me", get(auth::me))
         .route("/password", post(auth::change_password))
         .route("/users", get(auth::list_users).post(auth::create_user))
@@ -275,6 +345,7 @@ mod tests {
         let paths = json["paths"].as_object().unwrap();
         assert!(paths.contains_key("/api/v1/auth/login"));
         assert!(paths.contains_key("/api/v1/auth/2fa/verify"));
+        assert!(paths.contains_key("/api/v1/auth/sessions"));
         assert!(paths.contains_key("/api/v1/auth/users"));
     }
 }

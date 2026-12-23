@@ -17,6 +17,8 @@
     "deploy": "cf deploy",
     "test": "node --test test.js",
     "predeploy": "node guard.mjs && node prepare.mjs",
-    "migrate": "node guard.mjs && cf d1 query \"$SUZUME_D1_ID\" --sql \"$(cat schema.sql)\""
+    "migrate": "node guard.mjs && cf d1 query \"$SUZUME_D1_ID\" --sql \"$(cat schema.sql)\"",
+    "build:sqlite": "node prepare.mjs && esbuild durable.js --bundle --format=esm --external:cloudflare:workers --loader:.sql=text --outfile=.cloudflare/sqlite/index.js",
+    "test:sqlite": "SUZUME_SQLITE=1 node --test test.js"
   }
 }

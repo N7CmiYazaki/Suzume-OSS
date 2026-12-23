@@ -34,3 +34,14 @@ npm run deploy -- --secrets-file .env.production.local
 5. 更新時は同じ UUID と鍵を使います。ロールバックは直前の Worker に戻します。旧デモへ戻す際は Worker の Custom Domain を外し、元の CNAME と Pages 側の設定を復元します。
 
 環境変数の設定ファイルは Git 管理対象外です。開発用鍵、テスト用データ、平文の秘密をリポジトリへ追加しないでください。
+
+## 専用 SQLite Durable Object を使う場合
+
+D1 の代わりに、この Worker のみがアクセスできる SQLite を使えます。D1 と SQLite の間でデータの自動移行は行いません。上の依存関係と Chromium をインストール後、次を実行します。
+
+```sh
+npm run build:sqlite
+npm run test:sqlite
+```
+
+Workers API ではメインモジュールに `.cloudflare/sqlite/index.js`、静的ファイルに `../dist`、run_worker_first に `["/api/*"]` を指定します。初回のみ migrations に `{"new_tag":"v1","new_sqlite_classes":["SuzumeConsole"]}` を指定し、CONSOLE を同名クラス SuzumeConsole の durable_object_namespace としてバインドします。ENCRYPTION_KEY と SUZUME_SETUP_KEY は上記と同じ形式の Secret です。毎日 UTC 02:12 に Cron Trigger で期限切れデータを整理します。初回起動時にテーブルが作られます。再配備時も名前・バインディング・暗号鍵を保持してください。通常の npm run deploy は D1 用です。

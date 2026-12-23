@@ -68,4 +68,12 @@ impl Settings {
     pub fn is_production(&self) -> bool {
         self.app_env == "production"
     }
+
+    pub fn webauthn_config(&self) -> (String, String) {
+        (
+            std::env::var("WEBAUTHN_RP_ID").unwrap_or_else(|_| "localhost".to_owned()),
+            std::env::var("WEBAUTHN_RP_ORIGIN")
+                .unwrap_or_else(|_| "http://localhost:5173".to_owned()),
+        )
+    }
 }

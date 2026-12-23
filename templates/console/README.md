@@ -31,3 +31,5 @@ cargo run --locked
 ## ライセンス
 
 Suzume 由来のコードには [Apache License 2.0](./LICENSE) が適用されます。[UI ライブラリのライセンス](./public/UI-LICENSES.txt) もご確認ください。
+
+Rust プロジェクトでは、Cloudflare Workers に単独で配備する方法を [cloud/README.md](cloud/README.md) に記載しています。
